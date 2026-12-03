@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import adapter from "@sveltejs/adapter-netlify";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
-import { SVELTE_EVENT_REPLAY_HASH } from "@reddoorla/maintenance/configs/svelte";
+import { ANALYTICS_CSP, SVELTE_EVENT_REPLAY_HASH } from "@reddoorla/maintenance/configs/svelte";
 
 const slicemachine = JSON.parse(
   readFileSync(new URL("./slicemachine.config.json", import.meta.url), "utf-8"),
@@ -79,6 +79,12 @@ export const productionOrigin = originOf(process.env.URL) ?? null;
 // is that argument. It lives in its own module, not inline in vite.config.ts,
 // because eslint.config.js, the privacy-services plugin and the CSP and hatch
 // tests read the same object, and they import it with a bare `node` (no Vite).
+/** GA4's hosts for one directive, from the package's ANALYTICS_CSP. The
+ *  package types them as plain strings; each is an https host source.
+ *  @param {string} directive */
+const gaHosts = (directive) =>
+  /** @type {`https://${string}.${string}`[]} */ ([...(ANALYTICS_CSP[directive] ?? [])]);
+
 /** @type {import('@sveltejs/kit/vite').Config} */
 const config = {
   compilerOptions: {
@@ -191,19 +197,15 @@ const config = {
         // Cloudflare Turnstile contact-form widget (enable via PUBLIC_TURNSTILE_SITE_KEY).
         "https://challenges.cloudflare.com",
         // GA4's loader (src/hooks.client.ts, inert off mantislandscaping.com).
-        "https://www.googletagmanager.com",
+        // GA hosts come from the package, never copied: a list stale in the
+        // direction of a MISSING host makes the tag collect nothing, silently.
+        ...gaHosts("script-src"),
       ],
       // Google Fonts stylesheet host (paired with fonts.gstatic.com under
       // font-src). Self-hosted fonts need nothing extra.
       "style-src": ["self", "unsafe-inline", "https://fonts.googleapis.com"],
       // GA4's beacons: the tag's pixel and collect hosts (img-src, connect-src).
-      "img-src": [
-        "self",
-        "data:",
-        "https://*.prismic.io",
-        "https://www.googletagmanager.com",
-        "https://*.google-analytics.com",
-      ],
+      "img-src": ["self", "data:", "https://*.prismic.io", ...gaHosts("img-src")],
       // Prismic hosts non-image media (e.g. .mp4 assets) on
       // <repo>.cdn.prismic.io — first-party content, same origin family as
       // images.prismic.io already allowed under img-src.
@@ -215,13 +217,10 @@ const config = {
         // Cloudflare Turnstile renders its challenge in an iframe from this host.
         "https://challenges.cloudflare.com",
       ],
-      "connect-src": [
-        "self",
-        "https://*.prismic.io",
-        "https://www.googletagmanager.com",
-        "https://*.google-analytics.com",
-        "https://*.google.com",
-      ],
+      // ANALYTICS_CSP's connect-src includes https://*.google.com, broad (it also
+      // admits script.google.com) but Google's documented requirement for GA4's
+      // region1.analytics.google.com and www.google.com/ccm collect calls.
+      "connect-src": ["self", "https://*.prismic.io", ...gaHosts("connect-src")],
       "font-src": ["self", "data:", "https://fonts.gstatic.com"],
       "base-uri": ["self"],
       "form-action": ["self"],
