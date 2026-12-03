@@ -18,6 +18,12 @@ export type FooterImage = {
 export type FooterItem = FooterText | FooterImage;
 export type FooterColumn = { items: FooterItem[] };
 
+export type PrivacyConfig = {
+  legalName?: string;
+  contactEmail?: string;
+  effectiveDate?: string;
+};
+
 export type SiteConfig = {
   nav: {
     logo?: { url: string; maxWidth?: string; width?: number; height?: number };
@@ -34,6 +40,7 @@ export type SiteConfig = {
     // Optional footer columns — text, link, or image rows. Absent on the stub.
     columns?: FooterColumn[];
   };
+  privacy?: PrivacyConfig;
 };
 
 /** The checked-in site config (empty on a fresh site). */

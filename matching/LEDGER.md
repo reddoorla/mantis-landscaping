@@ -125,3 +125,13 @@ scroll-margin-top: 70px }`). The reference lands them under its nav:
   `rgba(0,0,0,0)`, invisible (round-2 review of #30, computed style at 390).
   The class is now `bg-[#ededed]`, an arbitrary value that always resolves;
   read back from the built CSS.
+
+## 2026-12-03 — launch (P1-30 P6): a privacy link the reference does not have
+
+- [deviation] the footer's second column gains "Privacy Policy" → `/privacy`
+  under the phone number, as a `site-config.json` column item in the same
+  style as "Contact Us". The Blux reference has no privacy page or link. GA4's
+  terms require a posted policy linked from the site, and `launch-check`'s
+  `privacy` step reads the home page for a link to the site's own `/privacy`
+  (reddoor-maintenance `docs/runbooks/site-launch.md` step 7). Intended, not a
+  floor or a mask: any footer geometry it moves is this line's.

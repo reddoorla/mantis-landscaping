@@ -39,6 +39,12 @@ describe("GET /sitemap.xml", () => {
     expect(await body()).toContain("<loc>https://example.com/contact-us</loc>");
   });
 
+  // The policy is a DRAFT until a lawyer reviews it (Operator decision 45),
+  // so the sitemap must not offer it to crawlers.
+  it("keeps the privacy page out while its policy is a DRAFT", async () => {
+    expect(await body()).not.toContain("/privacy");
+  });
+
   it("still emits a well-formed urlset with no Prismic documents", async () => {
     const xml = await body();
     expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');

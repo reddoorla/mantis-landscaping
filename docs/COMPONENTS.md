@@ -63,12 +63,14 @@ source. It is the fastest way to recognise what a thing does.
 | [`page-load.ts`](../src/lib/page-load.ts) | `PROJECT_ORDER`, `loadPage`, `loadProject` | 7 |  |
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta`, `projectMeta` | 7 |  |
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
+| [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
+| [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime` | 26 |  |
 | [`redirects.ts`](../src/lib/redirects.ts) | `PERMANENT_REDIRECTS`, `redirectFor` | 3 |  |
 | [`routes.ts`](../src/lib/routes.ts) | `CONTACT_UID`, `ROUTED_ELSEWHERE` | — |  |
-| [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 27 | Site-wide SEO configuration + helpers |
+| [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 27 | Site-wide SEO configuration + helpers |
 | [`page-url.ts`](../src/lib/server/page-url.ts) | `pageUrl` | 2 |  |
 | [`reply-copy.ts`](../src/lib/server/reply-copy.ts) | `replyCopyFor` | — |  |
-| [`site-config.ts`](../src/lib/site-config.ts) | `loadSiteConfig`, `footerColumns` | 5 | Site chrome (navigation + footer) from a checked-in JSON stub |
+| [`site-config.ts`](../src/lib/site-config.ts) | `loadSiteConfig`, `footerColumns` | 7 | Site chrome (navigation + footer) from a checked-in JSON stub |
 | [`site-link.ts`](../src/lib/site-link.ts) | `siteHref` | — |  |
 | [`site-pages.js`](../src/lib/site-pages.js) | `lang`, `ALT`, `documents` | 6 | The page assemblies for this site — the SINGLE source of truth for both consumers: scripts/seed/seed.mjs, which publishes them through the Prismic Migration API, and src/routes/dev/match/[uid], the local matching surface |
 | [`slice-context.ts`](../src/lib/slice-context.ts) | — | — |  |
@@ -83,4 +85,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-62 modules, 394 tests behind them.
+64 modules, 424 tests behind them.

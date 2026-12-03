@@ -69,6 +69,7 @@ export const smokeRoutes: SmokeRoute[] = [
     : [
         { path: "/projects", name: "projects", hydrationMarker: "footer" },
         { path: "/contact-us", name: "contact us", hydrationMarker: "footer" },
+        { path: "/privacy", name: "privacy", hydrationMarker: "footer" },
         {
           path: "/projects/water-wise-gardens",
           name: "water wise gardens",

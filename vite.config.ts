@@ -1,11 +1,12 @@
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vitest/config";
 import { imagetools } from "@zerodevx/svelte-img/vite";
+import { privacyServices } from "./scripts/privacy-services.ts";
 import tailwindcss from "@tailwindcss/vite";
 import kitConfig, { productionOrigin } from "./sveltekit.config.js";
 
 export default defineConfig({
-  plugins: [sveltekit(kitConfig), imagetools(), tailwindcss()],
+  plugins: [sveltekit(kitConfig), imagetools(), tailwindcss(), privacyServices()],
   define: { __REDDOOR_SITE_ORIGIN__: JSON.stringify(productionOrigin) },
   server: {
     fs: {
