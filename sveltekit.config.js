@@ -190,11 +190,20 @@ const config = {
         SVELTE_EVENT_REPLAY_HASH,
         // Cloudflare Turnstile contact-form widget (enable via PUBLIC_TURNSTILE_SITE_KEY).
         "https://challenges.cloudflare.com",
+        // GA4's loader (src/hooks.client.ts, inert off mantislandscaping.com).
+        "https://www.googletagmanager.com",
       ],
       // Google Fonts stylesheet host (paired with fonts.gstatic.com under
       // font-src). Self-hosted fonts need nothing extra.
       "style-src": ["self", "unsafe-inline", "https://fonts.googleapis.com"],
-      "img-src": ["self", "data:", "https://*.prismic.io"],
+      // GA4's beacons: the tag's pixel and collect hosts (img-src, connect-src).
+      "img-src": [
+        "self",
+        "data:",
+        "https://*.prismic.io",
+        "https://www.googletagmanager.com",
+        "https://*.google-analytics.com",
+      ],
       // Prismic hosts non-image media (e.g. .mp4 assets) on
       // <repo>.cdn.prismic.io — first-party content, same origin family as
       // images.prismic.io already allowed under img-src.
@@ -206,7 +215,13 @@ const config = {
         // Cloudflare Turnstile renders its challenge in an iframe from this host.
         "https://challenges.cloudflare.com",
       ],
-      "connect-src": ["self", "https://*.prismic.io"],
+      "connect-src": [
+        "self",
+        "https://*.prismic.io",
+        "https://www.googletagmanager.com",
+        "https://*.google-analytics.com",
+        "https://*.google.com",
+      ],
       "font-src": ["self", "data:", "https://fonts.gstatic.com"],
       "base-uri": ["self"],
       "form-action": ["self"],
