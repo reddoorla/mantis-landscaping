@@ -36,9 +36,7 @@ async function robotsAt(path: string, data: Record<string, unknown>) {
 // policy's load said `noindex: true` while the layout ignored it (#94, review 1).
 describe("the robots meta a page's load asks for", () => {
   it("is noindex on a page whose load returns noindex: true", async () => {
-    expect(await robotsAt("/privacy", { title: "Privacy Policy", noindex: true })).toContain(
-      "noindex",
-    );
+    expect(await robotsAt("/privacy", { title: "Privacy Policy", noindex: true })).toBe("noindex");
   });
 
   it("is absent on an ordinary page", async () => {

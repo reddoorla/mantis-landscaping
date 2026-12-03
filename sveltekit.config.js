@@ -82,8 +82,13 @@ export const productionOrigin = originOf(process.env.URL) ?? null;
 /** GA4's hosts for one directive, from the package's ANALYTICS_CSP. The
  *  package types them as plain strings; each is an https host source.
  *  @param {string} directive */
-const gaHosts = (directive) =>
-  /** @type {`https://${string}.${string}`[]} */ ([...(ANALYTICS_CSP[directive] ?? [])]);
+const gaHosts = (directive) => {
+  const hosts = ANALYTICS_CSP[directive];
+  // A missing directive would silently drop GA's hosts, and the tag would
+  // collect nothing: fail the build instead.
+  if (!hosts?.length) throw new Error(`ANALYTICS_CSP has no ${directive}`);
+  return /** @type {`https://${string}.${string}`[]} */ ([...hosts]);
+};
 
 /** @type {import('@sveltejs/kit/vite').Config} */
 const config = {
