@@ -29,9 +29,15 @@
       {
         "items": [
           { "text": "Contact Us", "href": "/contact-us" },
-          { "text": "424-264-8944", "href": "tel:+14242648944" }
+          { "text": "424-264-8944", "href": "tel:+14242648944" },
+          { "text": "Privacy Policy", "href": "/privacy" }
         ]
       }
     ]
+  },
+  "privacy": {
+    "legalName": "Mantis Landscaping",
+    "contactEmail": "garcia.e.jon@gmail.com",
+    "effectiveDate": "2026-12-03"
   }
 }
