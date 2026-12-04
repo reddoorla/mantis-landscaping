@@ -1088,3 +1088,7 @@ P1-30's cutover, launch runbook steps 6, 7 and 9 (reddoor-maintenance `docs/runb
 **The privacy contact is the one the operator named**, since Mantis publishes no email and the row's contact is not this repo's to publish. The owner reads "Mantis Landscaping"; whether that is the registered entity is for the lawyer's review of the draft. The footer link is a `site-config.json` column item under the phone number, with a `matching/LEDGER.md` deviation line, since the Blux reference has no such link.
 
 Not done here: Search Console verify and its `reports@` owner, the header image and the row's schedule are row and API work after DNS, recorded in the home base's journal.
+
+## 2026-12-04 — The privacy policy is approved: DRAFT off (this PR, into `staging`)
+
+The operator marked Mantis's privacy policy approved at about 10:25am PT on 12-04, so `PRIVACY_POLICY_DRAFT` goes to `false`. The page drops its DRAFT notice, loses its `noindex`, and is listed in the sitemap. Three tests pinned the draft state and now pin the approved one: the load returns `draft: false` and `noindex: false`, the sitemap lists `/privacy`, and the production-domain sitemap's exact page list includes it. Mutation: setting the flag back to `true` turns all three red (3 of 24 in the two files); with it `false`, vitest passes 869 of 869 and svelte-check shows 0 errors. The note sits at the end of the line rather than above it, because `scripts/capability-index.mjs` reads a file's leading comment as the module's description in `docs/COMPONENTS.md`.
