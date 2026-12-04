@@ -1,4 +1,4 @@
-export const PRIVACY_POLICY_DRAFT = true;
+export const PRIVACY_POLICY_DRAFT = false; // approved by the operator 2026-12-04 (P1-30)
 
 export const PRIVACY_PATH = "/privacy";
 

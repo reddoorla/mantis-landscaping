@@ -39,10 +39,9 @@ describe("GET /sitemap.xml", () => {
     expect(await body()).toContain("<loc>https://example.com/contact-us</loc>");
   });
 
-  // The policy is a DRAFT until a lawyer reviews it (Operator decision 45),
-  // so the sitemap must not offer it to crawlers.
-  it("keeps the privacy page out while its policy is a DRAFT", async () => {
-    expect(await body()).not.toContain("/privacy");
+  // The policy was approved on 2026-12-04 (P1-30), so the sitemap offers it.
+  it("lists the approved privacy page", async () => {
+    expect(await body()).toContain("<loc>https://example.com/privacy</loc>");
   });
 
   it("still emits a well-formed urlset with no Prismic documents", async () => {
@@ -101,6 +100,7 @@ describe("GET /sitemap.xml on a netlify.app host", () => {
       "https://www.example.com/about",
       "https://www.example.com/projects/edible-gardens",
       "https://www.example.com/contact-us",
+      "https://www.example.com/privacy",
     ]);
   });
 });
