@@ -57,9 +57,9 @@
             {:else if step.icon}
               <Icon name={step.icon} class="h-14 w-14 {iconTone}" />
             {/if}
-            <svelte:element this={hasHeading ? "h3" : "h2"} class="eyebrow"
-              >{step.title}</svelte:element
-            >
+            <svelte:element this={hasHeading ? "h3" : "h2"} class="eyebrow">
+              {step.title}
+            </svelte:element>
             <div class="text-sm">
               <PrismicRichText field={step.body} />
             </div>
