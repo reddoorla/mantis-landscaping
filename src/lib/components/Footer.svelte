@@ -90,8 +90,10 @@
             {:else if item.href}
               <a
                 {...linkAttrs(item.href)}
-                class="block p-[10px] leading-[normal] font-semibold text-olive">{item.text}</a
+                class="block p-[10px] leading-[normal] font-semibold text-olive"
               >
+                {item.text}
+              </a>
             {:else}
               <p class="p-[10px] leading-[normal] font-semibold text-olive">{item.text}</p>
             {/if}
