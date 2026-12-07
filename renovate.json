@@ -1,7 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "github>reddoorla/.github:renovate-config",
-    "github>reddoorla/.github:renovate-staging-flow"
-  ]
+  "extends": ["github>reddoorla/.github:renovate-config"]
 }
