@@ -45,6 +45,7 @@ describe("the privacy page's load", () => {
   it("carries the build-time switches and is approved (indexed, no DRAFT)", () => {
     const out = run();
     expect(out.title).toBe("Privacy Policy");
+    expect((out as unknown as { meta_description: string }).meta_description).toMatch(/\S/);
     expect(out.privacy.services.forms).toBe(true);
     expect(out.privacy.draft).toBe(false);
     expect((out as unknown as { noindex: boolean }).noindex).toBe(false);
