@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { animateIn } from "./animateIn";
+import { hasInlineTransition } from "../../test-utils/inline-transition";
 
 // `data-reveal` is the declarative twin of animateIn's inline hidden state:
 // app.css hides `[data-reveal]` at first paint so server-rendered markup can be
@@ -174,11 +175,11 @@ describe("animateIn — the inline transition is handed back to the stylesheet",
     const el = element();
     animateIn(el);
     FakeIntersectionObserver.instances[0]!.enter();
-    expect(el.style.transition).not.toBe("");
+    expect(hasInlineTransition(el)).toBe(true);
 
     endOpacityTransition(el);
 
-    expect(el.style.transition).toBe("");
+    expect(hasInlineTransition(el)).toBe(false);
     expect(el.style.opacity).toBe("");
     expect(el.style.transform).toBe("");
   });
@@ -192,7 +193,7 @@ describe("animateIn — the inline transition is handed back to the stylesheet",
 
     endOpacityTransition(child);
 
-    expect(el.style.transition).not.toBe("");
+    expect(hasInlineTransition(el)).toBe(true);
   });
 
   it("releases on a timer when no transitionend ever arrives (background tab)", () => {
@@ -201,9 +202,9 @@ describe("animateIn — the inline transition is handed back to the stylesheet",
       const el = element();
       animateIn(el, { duration: 400, delayMax: 0 });
       FakeIntersectionObserver.instances[0]!.enter();
-      expect(el.style.transition).not.toBe("");
+      expect(hasInlineTransition(el)).toBe(true);
       vi.advanceTimersByTime(400 + 300);
-      expect(el.style.transition).toBe("");
+      expect(hasInlineTransition(el)).toBe(false);
     } finally {
       vi.useRealTimers();
     }
@@ -221,7 +222,7 @@ describe("animateIn — the inline transition is handed back to the stylesheet",
       // strip the transition it just wrote.
       vi.advanceTimersByTime(400 + 300);
       expect(el.style.opacity).toBe("0");
-      expect(el.style.transition).not.toBe("");
+      expect(hasInlineTransition(el)).toBe(true);
     } finally {
       vi.useRealTimers();
     }
