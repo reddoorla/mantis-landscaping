@@ -14,8 +14,11 @@
  * matches the browser.
  *
  * So a test asks two separate questions:
- * - what the action last wrote to `style.transition` (`written`), recorded at
- *   the setter, which is what the old `el.style.transition` read answered;
+ * - the last value the action handed to the `style.transition` setter
+ *   (`written`). jsdom 30's `el.style.transition` read gave nearly the same
+ *   answer, since it kept the shorthand text after a longhand write; neither
+ *   sees a later longhand write (`transition-duration`), nor a write made
+ *   through `setProperty` or `cssText`;
  * - whether any inline transition declaration is still in place
  *   (`hasInlineTransition`), which is what a release clears.
  */
@@ -32,7 +35,8 @@ function transitionAccessor(): [object, PropertyDescriptor] {
   throw new Error("no `transition` setter on CSSStyleDeclaration");
 }
 
-/** Records every value written to any element's `style.transition` until `restore()`. */
+/** Records, per element, the last value assigned to `style.transition` (through the
+ *  property setter only) until `restore()`. */
 export function recordTransitionWrites() {
   const [owner, descriptor] = transitionAccessor();
   const last = new WeakMap<object, string>();

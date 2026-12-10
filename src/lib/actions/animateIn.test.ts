@@ -9,7 +9,7 @@ let transitions: ReturnType<typeof recordTransitionWrites>;
 beforeEach(() => {
   transitions = recordTransitionWrites();
 });
-afterEach(() => transitions.restore());
+afterEach(() => transitions?.restore());
 const AT_REST = /^translateY\(0(px)?\)$/;
 
 class FakeIntersectionObserver {
