@@ -11,6 +11,10 @@ export const load: PageServerLoad = () => {
   const values = loadSiteConfig().privacy ?? {};
   return {
     title: "Privacy Policy",
+    // The site default (DEFAULT_DESCRIPTION) is empty, so a code route with no
+    // description of its own ships none. tests/smoke/titles-meta.spec.ts.
+    meta_description:
+      "What information the Mantis Landscaping website collects, why, who else receives it, and the choices you have.",
     noindex: PRIVACY_POLICY_DRAFT,
     privacy: {
       legalName: values.legalName,
