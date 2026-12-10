@@ -14,7 +14,7 @@ export const load: PageServerLoad = () => {
     // The site default (DEFAULT_DESCRIPTION) is empty, so a code route with no
     // description of its own ships none. tests/smoke/titles-meta.spec.ts.
     meta_description:
-      "How Mantis Landscaping collects, uses and protects the information you share when you browse this site or send a message through it.",
+      "What information the Mantis Landscaping website collects, why, who else receives it, and the choices you have.",
     noindex: PRIVACY_POLICY_DRAFT,
     privacy: {
       legalName: values.legalName,
