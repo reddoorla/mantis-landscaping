@@ -36,9 +36,16 @@ function isMiss(err: unknown) {
  *  5xx at runtime and fails a prerender loudly instead of baking a false
  *  "Page not found" into the build.
  *
+ *  A uid holding a backslash or a control character is a 404 before any
+ *  query: no Prismic uid can hold one, and @prismicio/client does not escape
+ *  `\` when it builds the query, so `/foo%5C` (uid `foo\`) would otherwise
+ *  throw a ParsingError and answer 500. (Ported from
+ *  reddoorla/reddoor-starter#262, 2026-12-16.)
+ *
  *  (The route loaders answer 404 themselves on the placeholder repo before
  *  calling this, so an unconfigured clone still builds.) */
 export async function loadPage(client: PageClient, uid: string) {
+  if (/[\\\p{Cc}]/u.test(uid)) error(404, "Page not found");
   let page: PageDocument;
   try {
     page = await client.getByUID("page", uid);
@@ -53,7 +60,11 @@ export async function loadPage(client: PageClient, uid: string) {
   return { page, context, ...pageMeta(page) };
 }
 
+/** One project, with loadPage's error contract: only a miss is a 404, and a
+ *  uid holding a backslash or a control character is a 404 before any query
+ *  (`/projects/foo%5C` answered 500 before, P1-145). */
 export async function loadProject(client: ProjectClient, uid: string) {
+  if (/[\\\p{Cc}]/u.test(uid)) error(404, "Page not found");
   let project: ProjectDocument;
   try {
     project = await client.getByUID("project", uid);
