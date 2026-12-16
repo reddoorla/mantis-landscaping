@@ -30,6 +30,18 @@ describe("loadPage", () => {
     });
   });
 
+  it("answers 404 for a backslash or control character without querying", async () => {
+    let queried = 0;
+    const client = clientThat(async () => {
+      queried++;
+      return doc;
+    });
+    for (const uid of ["foo\\", '\\"', "a\nb", "a\tb", "a\rb", "a\u0000b", "a\u007fb"]) {
+      await expect(loadPage(client, uid)).rejects.toMatchObject({ status: 404 });
+    }
+    expect(queried).toBe(0);
+  });
+
   it("rethrows anything that is not a miss so outages stay loud", async () => {
     const boom = new Error("ECONNRESET");
     const client = clientThat(async () => {
@@ -84,6 +96,22 @@ describe("loadProject", () => {
     } as unknown as ProjectClient;
     await expect(loadProject(client, "nope")).rejects.toMatchObject({ status: 404 });
     expect(asked).toEqual(["project"]);
+  });
+});
+
+describe("loadProject — a backslash or control character", () => {
+  it("answers 404 without querying", async () => {
+    let queried = 0;
+    const client = {
+      getByUID: async () => {
+        queried++;
+        return doc;
+      },
+    } as unknown as ProjectClient;
+    for (const uid of ["foo\\", '\\"', "a\nb", "a\tb", "a\rb", "a\u0000b", "a\u007fb"]) {
+      await expect(loadProject(client, uid)).rejects.toMatchObject({ status: 404 });
+    }
+    expect(queried).toBe(0);
   });
 });
 

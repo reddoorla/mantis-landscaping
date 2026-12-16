@@ -1122,3 +1122,11 @@ On 12-10 a lawyer read the generic policy and preferred three more general sente
 **Belief corrected on contact.** The brief expected the live page to show the DRAFT banner and `noindex`, and asked for the flag to be cleared in this PR too. It was already cleared: the 2026-12-04 entry above set `PRIVACY_POLICY_DRAFT` to `false` on the operator's approval, and `mantislandscaping.com/privacy` served `draft:false`, no robots meta and no bracketed placeholder when curled at 9:34am PT on 12-14. The 12-10 census had counted Mantis among the sites still in draft without reading this repo, because #108 kept that session out. So this PR clears nothing; it carries the wording alone. The site-config values (`Mantis Landscaping`, the contact the operator named, 2026-12-03) are filled.
 
 Two tests were added to `src/routes/privacy/page.test.ts`, the same two as on Williamson Homes: one pins all three sentences on a page where GA4 is on, and one pins that the "We do not control" sentence is absent where no service tracks across sites. Mutations: reverting any one of the three edits turns the wording test red (three runs, 1 failed of 17 each); setting the flag back to `true` turns the three existing tests that pin the approved state red (3 failed of 26 in the privacy and sitemap files).
+
+## 2026-12-16 — A backslash or control character in a uid answers 404, not 500 (P1-145)
+
+`https://mantis-landscaping.netlify.app/foo%5C` and `/projects/foo%5C` both answered 500, while a plain miss answered 404 (the P1-145 census measured the first; the second was measured in this session). `@prismicio/client` escapes `"` but not `\` when it builds a query, so uid `foo\` threw a ParsingError, and both loaders rethrow everything that is not a miss. `loadPage` and `loadProject` now answer 404 before they query when the uid holds a backslash or a `\p{Cc}` control character, the guard from reddoorla/reddoor-starter#262 (squash `17bd9a9`). The starter has no project route, so the second guard is this site's own.
+
+Each loader has a new test, and each test went red on its own mutant (that loader's guard removed): 1 of 9 failed each time. `pnpm verify` passed: 873 unit tests and 97 Playwright tests. `docs/COMPONENTS.md` was regenerated for the new test counts.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
