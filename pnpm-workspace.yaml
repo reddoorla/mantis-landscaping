@@ -16,8 +16,17 @@ minimumReleaseAge: 0
 # Cleared 2026-07-26:
 #   - sharp <0.35.0: inherited libvips CVEs (GHSA-f88m-g3jw-g9cj); transitive pin via
 #     @zerodevx/svelte-img > vite-imagetools > imagetools-core@6 (^0.33.1) — runtime scope
+# Cleared 2026-12-17:
+#   - zod <4.6.6: memory exhaustion validating oversized constrained collections
+#     (GHSA-mrhx-c7xc-m3w5). Fixed only in zod 4; the vulnerable 3.25.76 came via
+#     slice-machine-ui > @slicemachine/manager > @anthropic-ai/claude-agent-sdk@0.1.37
+#     (exact pin, peers zod ^3.24.1). 0.1.77 peers zod ^3.25.0 || ^4.0.0, so the
+#     tree dedupes to one patched zod 4. Dev-only (local Slice Machine). Drop this
+#     pin once slice-machine-ui ships a newer SDK. Operator decision, home base
+#     decisions/2026-12-17-1704-mantis-zod-vuln-path-c.md.
 overrides:
   qs@<6.15.2: ">=6.15.2 <7"
   uuid@<11.1.1: ">=11.1.1"
   cookie@<0.7.0: ">=0.7.0 <1"
   sharp@<0.35.0: ^0.35.3
+  "@anthropic-ai/claude-agent-sdk@<0.1.77": 0.1.77
