@@ -21,8 +21,10 @@ minimumReleaseAge: 0
 #     (GHSA-mrhx-c7xc-m3w5). Fixed only in zod 4; the vulnerable 3.25.76 came via
 #     slice-machine-ui > @slicemachine/manager > @anthropic-ai/claude-agent-sdk@0.1.37
 #     (exact pin, peers zod ^3.24.1). 0.1.77 peers zod ^3.25.0 || ^4.0.0, so the
-#     tree dedupes to one patched zod 4. Dev-only (local Slice Machine). Drop this
-#     pin once slice-machine-ui ships a newer SDK. Operator decision, home base
+#     tree dedupes to one patched zod 4. Dev-only (local Slice Machine). Slice
+#     Machine says it is deprecated and no longer updated, so drop this pin when
+#     slice-machine-ui leaves the repo or a manager release pins SDK >=0.1.77.
+#     Operator decision, home base
 #     decisions/2026-12-17-1704-mantis-zod-vuln-path-c.md.
 overrides:
   qs@<6.15.2: ">=6.15.2 <7"
