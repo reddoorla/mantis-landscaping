@@ -26,6 +26,10 @@ export const handle: Handle = async ({ event, resolve }) => {
         })
       : await resolve(event);
 
+  // netlify.toml's [[headers]] reach only static files, so a response a
+  // function renders carries these two from here, at netlify.toml's values.
+  response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
