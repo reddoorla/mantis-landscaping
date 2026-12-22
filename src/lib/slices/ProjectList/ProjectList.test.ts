@@ -74,6 +74,12 @@ describe("ProjectList slice", () => {
     const html = (projects: ProjectDocument[]) =>
       render(ProjectList, { props: { slice, context: { projects } } }).container.innerHTML;
     expect(html([trimmed])).toBe(html([whole]));
+
+    // And with no card image, where the list falls back to the hero image.
+    const heroOnly = (doc: ProjectDocument) =>
+      ({ ...doc, data: { ...doc.data, card_image: {} } }) as unknown as ProjectDocument;
+    expect(html([heroOnly(whole)])).toContain("/x/h.jpg");
+    expect(html([heroOnly(trimmed)])).toBe(html([heroOnly(whole)]));
   });
 
   it("renders nothing without projects", () => {
