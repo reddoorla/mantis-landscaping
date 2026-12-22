@@ -247,8 +247,8 @@ importers:
         specifier: ^4.2.0
         version: 4.2.0(prettier@3.10.3)(svelte@5.63.0(@typescript-eslint/types@8.76.0))
       prismic-ts-codegen:
-        specifier: 0.1.31
-        version: 0.1.31(@prismicio/client@7.24.0)
+        specifier: 0.2.0
+        version: 0.2.0(@prismicio/client@7.24.0)
       sharp:
         specifier: ^0.35.0
         version: 0.35.6(@types/node@24.19.5)
@@ -2661,8 +2661,8 @@ packages:
       '@prismicio/types':
         optional: true
 
-  prismic-ts-codegen@0.1.31:
-    resolution: {integrity: sha512-XQdRv+em4HZSIZVQLBNeACFuj5K6yU94KfjYlNJLKPGDulIU9aBkbRmvesGXmKVb22z7kPVuVfZhLwzFpQ32WQ==}
+  prismic-ts-codegen@0.2.0:
+    resolution: {integrity: sha512-T/+jiyKLJrehGXoXkUtVmNZilUesjiG3jg4yPqr+hjlgNVRxaapn3OHZLDjnBrny4JMP+AAmjpRDWdLSlw2G0Q==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -2699,9 +2699,9 @@ packages:
     resolution: {integrity: sha512-AAFUA5O1d83pIHEhJwWCq/RQcRukCkn/NSm2QsTEMle5f2hP0ChI2+3Xb051PZCkLryI/Ir1MVKviT2FIloaTQ==}
     engines: {node: '>=12'}
 
-  quick-lru@7.3.0:
-    resolution: {integrity: sha512-k9lSsjl36EJdK7I06v7APZCbyGT2vMTsYSRX1Q2nbYmnkBqgUhRkAuzH08Ciotteu/PLJmIF2+tti7o3C/ts2g==}
-    engines: {node: '>=18'}
+  quick-lru@8.0.0:
+    resolution: {integrity: sha512-wuV1TowawrTfnwGvYbjYE1vwKAO0yO0rcEgHz0y9/Lz+v79WqQtRLLpLYYCZJY/tacCb9zVDMDJCJ04DKVZgfg==}
+    engines: {node: '>=22'}
 
   r19@0.1.8:
     resolution: {integrity: sha512-83W96ad4Y/abfy/+83CE/zzdU4oozMLqnxnJo/ah8nyqfskZf2dYo/tMs3ZCxr651z0Fch64jT/PuJZ6Phbfmw==}
@@ -5544,13 +5544,13 @@ snapshots:
     optionalDependencies:
       '@prismicio/client': 7.17.0
 
-  prismic-ts-codegen@0.1.31(@prismicio/client@7.24.0):
+  prismic-ts-codegen@0.2.0(@prismicio/client@7.24.0):
     dependencies:
       '@prismicio/client': 7.24.0
       change-case: 5.4.4
       dedent: 1.7.2
       jiti: 2.7.0
-      quick-lru: 7.3.0
+      quick-lru: 8.0.0
       tinyglobby: 0.2.17
       zod: 4.6.7
     transitivePeerDependencies:
@@ -5578,7 +5578,7 @@ snapshots:
 
   quick-lru@6.1.2: {}
 
-  quick-lru@7.3.0: {}
+  quick-lru@8.0.0: {}
 
   r19@0.1.8:
     dependencies:
