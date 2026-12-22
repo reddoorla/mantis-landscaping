@@ -29,9 +29,10 @@ export const PROJECT_ORDER = [
 
 /** The fields ProjectList renders: a title, a kicker and one image. Without
  *  this the query returns whole project documents, case study included, and
- *  the page serializes all of it into its inline data (34,579 of the home
- *  page's 135,964 bytes on 2026-12-22, F03-80). A field ProjectList starts
- *  to read must be added here, or it arrives undefined. */
+ *  the page serializes all of it into its inline data (32.5 KB of the home
+ *  page's 136 KB on 2026-12-22, F03-80). A field ProjectList starts to read
+ *  must be added here and to `ProjectCard` in slice-context.ts, or it arrives
+ *  undefined; ProjectList.test.ts renders the slice both ways to catch that. */
 export const PROJECT_CARD_FIELDS = [
   "project.title",
   "project.kicker",

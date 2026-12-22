@@ -60,7 +60,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`icons.ts`](../src/lib/icons.ts) | `ICONS`, `ICON_KEYS`, `iconFor` | 2 |  |
 | [`index.ts`](../src/lib/index.ts) | — | — | place files you want to import through the `$lib` alias in this folder |
 | [`indexability.ts`](../src/lib/indexability.ts) | `MIRROR_ROBOTS_TAG`, `isNetlifyMirrorHost` | 6 | Which HOST a request arrived on decides whether it may be indexed (#140) |
-| [`page-load.ts`](../src/lib/page-load.ts) | `PROJECT_ORDER`, `PROJECT_CARD_FIELDS`, `loadPage`, `loadProject` | 10 |  |
+| [`page-load.ts`](../src/lib/page-load.ts) | `PROJECT_ORDER`, `PROJECT_CARD_FIELDS`, `loadPage`, `loadProject` | 9 |  |
 | [`page-meta.ts`](../src/lib/page-meta.ts) | `pageMeta`, `projectMeta` | 7 |  |
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
 | [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
@@ -85,4 +85,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-64 modules, 428 tests behind them.
+64 modules, 427 tests behind them.

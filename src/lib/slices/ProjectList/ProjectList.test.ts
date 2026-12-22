@@ -2,6 +2,8 @@ import { render, within } from "@testing-library/svelte";
 import { describe, it, expect } from "vitest";
 import type { Content } from "@prismicio/client";
 import type { ProjectDocument } from "../../../prismicio-types";
+import projectType from "../../../../customtypes/project/index.json";
+import { PROJECT_CARD_FIELDS } from "$lib/page-load";
 import ProjectList from "./index.svelte";
 
 const slice = {
@@ -50,6 +52,28 @@ describe("ProjectList slice", () => {
     ]);
     expect(links[0].textContent).toContain("Water Wise Gardens");
     for (const img of container.querySelectorAll("img")) expect(img.getAttribute("alt")).toBe("");
+  });
+
+  // F03-80. loadPage asks Prismic for PROJECT_CARD_FIELDS only. A field this
+  // slice starts to read without being added there arrives undefined on the
+  // site, and nothing else would say so. The whole document carries a marker
+  // in every field of the custom type, so a new read shows up as a difference.
+  it("renders the same from the fields loadPage fetches as from the whole document", () => {
+    const whole = project("edible-gardens", "Edible Gardens");
+    const every = Object.assign({}, ...Object.values(projectType.json)) as Record<string, unknown>;
+    const data = whole.data as Record<string, unknown>;
+    for (const field of Object.keys(every)) data[field] ??= `marker-${field}`;
+    data.hero_image = { ...(data.card_image as object), url: "https://images.prismic.io/x/h.jpg" };
+    const fetched = PROJECT_CARD_FIELDS.map((path) => path.replace(/^project\./, ""));
+    const trimmed = {
+      ...whole,
+      data: Object.fromEntries(fetched.map((field) => [field, data[field]])),
+    } as unknown as ProjectDocument;
+    expect(Object.keys(every)).toEqual(expect.arrayContaining(fetched));
+
+    const html = (projects: ProjectDocument[]) =>
+      render(ProjectList, { props: { slice, context: { projects } } }).container.innerHTML;
+    expect(html([trimmed])).toBe(html([whole]));
   });
 
   it("renders nothing without projects", () => {

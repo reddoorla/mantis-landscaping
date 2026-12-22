@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NotFoundError, RepositoryNotFoundError } from "@prismicio/client";
 
-import {
-  loadPage,
-  loadProject,
-  PROJECT_CARD_FIELDS,
-  type PageClient,
-  type ProjectClient,
-} from "./page-load";
-import projectListSource from "./slices/ProjectList/index.svelte?raw";
+import { loadPage, loadProject, type PageClient, type ProjectClient } from "./page-load";
 
 const doc = {
   uid: "about",
@@ -146,13 +139,5 @@ describe("the project ordering", () => {
         fetch: ["project.title", "project.kicker", "project.card_image", "project.hero_image"],
       },
     ]);
-  });
-
-  it("asks for every project field ProjectList reads", () => {
-    const read = [...projectListSource.matchAll(/project\.data\.(\w+)/g)].map(
-      (match) => `project.${match[1]}`,
-    );
-    expect(read.length).toBeGreaterThan(0);
-    expect([...new Set(read)].sort()).toEqual([...PROJECT_CARD_FIELDS].sort());
   });
 });
