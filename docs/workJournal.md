@@ -1185,9 +1185,9 @@ Kept: the `sharp` and agent-SDK overrides and their comments. `allowBuilds` is u
 
 No runtime code, no rendered byte. Lands on `staging`.
 
-## 2026-12-22 — Four doc lines and one comment say what the repo is now (F03-78)
+## 2026-12-22 — Five doc lines and one code comment say what the repo is now (F03-78)
 
-The Reddoor-wide review (slice F03, finding F03-78) checked the docs against the code. `docs/STARTER.md` said "Nine Slice Machine shared slices" and named nine; `src/lib/slices` holds seventeen folders, each with `model.json`, `mocks.json` and a test file. Its tree listed `src/params/`; the matcher is one file, `src/params.ts`. It, `.env.example` and `docs/NEW-SITE.md` each tied the fleet's record of a site to Airtable; the forms ingest has looked sites up in the fleet database alone since reddoorla/reddoor-maintenance#612, so the three lines now say "fleet row" or "fleet database" without naming a store that can change again. `src/routes/health/+server.ts` said "under adapter-netlify v6"; 7.1.1 is installed, and the comment no longer carries a version.
+The Reddoor-wide review (slice F03, finding F03-78) checked the docs against the code. `docs/STARTER.md` said "Nine Slice Machine shared slices" and named nine; `src/lib/slices` holds seventeen folders, each with `model.json`, `mocks.json` and a test file. Its tree listed `src/params/`; the matcher is one file, `src/params.ts`. It, `.env.example` and `docs/NEW-SITE.md` each tied the fleet's record of a site to Airtable; the forms ingest has looked sites up in the fleet database alone since reddoorla/reddoor-maintenance#612, so the three lines now say "fleet row" or "fleet database" without naming a store that can change again. Review found the term defined nowhere in this repo, so two of the three say whose database it is (reddoorla/reddoor-maintenance's), and `.env.example` says where the slug comes from (`name` in `package.json`). `src/routes/health/+server.ts` said "under adapter-netlify v6"; 7.1.1 is installed, and the comment no longer carries a version.
 
 `docs/NEW-SITE.md` was not in the finding. It has the same Airtable claim in one table cell, so it is corrected here rather than left to be found again.
 
