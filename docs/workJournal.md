@@ -1156,3 +1156,15 @@ The hook now sets both, at `netlify.toml`'s values. The new test in `src/hooks-b
 Not done here, on purpose: the hook's `Permissions-Policy` still lacks `interest-cohort=()`, which `netlify.toml` has, and CSP reports still end in a `console.warn`. Both are in the same finding and neither is this PR's two headers. Whether Netlify lets a function's own headers through is not something the unit test can see. The deploy preview proves it for COOP: `/contact-us` and a 404 there answer `cross-origin-opener-policy: same-origin`, once, and `staging` without this change answers none. It cannot prove it for HSTS, a belief review round 1 corrected: Netlify rewrites HSTS on every `netlify.app` response (staging's static `/` says `max-age=31536000; includeSubDomains; preload`, whatever `netlify.toml` says), so the preview's HSTS line is the same with or without this change. The real check is `curl -sI https://mantislandscaping.com/contact-us` after the next promotion; if Netlify overrides the value there too, nothing is worse than today.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-22 — The bare `/preview` route is noindex (F03-82, issue #12)
+
+`https://mantislandscaping.com/preview` serves the home page a second time: the optional `[[preview=preview]]` segment matches with nothing after it. `NOINDEX_PREFIXES` holds `/preview/`, with its slash, so `/preview/about` was marked noindex and the bare route was not; measured today, it answers with no robots meta and a canonical of `/`. Issue #12 has said so since 2026-10-04, and the Reddoor-wide review found it still open (slice F03, finding F03-82).
+
+`isNoindexPath` now also matches `/preview` exactly. Two choices in that line are deliberate. It is an exact match, not the prefix `/preview`, so a content page an editor might one day call `/preview-gardens` stays indexable. And it is not added to `NOINDEX_PREFIXES`, because that list also writes robots.txt's `Disallow` lines, and a crawler that may not fetch the page never reads the meta that takes it out of the index; the page already canonicalises to `/`, so there is nothing to hide from a fetch.
+
+Tests: `isNoindexPath("/preview")` is true while `/preview-gardens` and `/previews` are false, and the layout test reads `noindex` out of the rendered `<head>` at `/preview`. Mutants: with the exact match removed, 2 of 39 go red (both new tests); with a prefix match instead, 1 of 39 goes red (the `/preview-gardens` line).
+
+Not done: `/slice-simulator` is still public on production. It carries the meta and robots.txt also disallows it, which is the trade-off `seo.ts` describes; the finding left it and so does this.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.

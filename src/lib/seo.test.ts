@@ -186,6 +186,13 @@ describe("noindex routes", () => {
     }
   });
 
+  it("marks the bare /preview route, the home page again, noindex", () => {
+    expect(isNoindexPath("/preview")).toBe(true);
+    // An exact match: a content route that starts with the same letters stays.
+    expect(isNoindexPath("/preview-gardens")).toBe(false);
+    expect(isNoindexPath("/previews")).toBe(false);
+  });
+
   it("leaves every real content route indexable", () => {
     for (const p of ["/", "/about", "/contact", "/work/case-study"]) {
       expect(isNoindexPath(p), p).toBe(false);
