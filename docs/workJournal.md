@@ -1194,3 +1194,19 @@ The Reddoor-wide review (slice F03, finding F03-78) checked the docs against the
 Not done: `docs/STARTER.md`'s Getting Started and `docs/migration.md` describe standing up a new site and importing content, which a launched site never does again. The finding notes it and asks only for the corrections above; whether a launched site should carry the starter's docs at all is a fleet question.
 
 Docs and one comment: no code path, test or rendered byte changes. Lands on `staging`.
+
+## 2026-12-22 — The project list asks Prismic for the four fields it renders (F03-80)
+
+The Reddoor-wide review (slice F03, finding F03-80) measured the home page at about 136 KB, about a quarter of it one object in the inline data: `context.projects`. `loadPage` fetched every `project` document whole, case study slices included, for a `ProjectList` that renders a title, a kicker and one image per project.
+
+The query now passes `fetch` with `PROJECT_CARD_FIELDS`: `project.title`, `project.kicker`, `project.card_image`, `project.hero_image`. Measured on a production build against `staging`, same content: `/` 135,981 → 103,450 bytes (inline script 44,698 → 12,173) and `/projects` 97,538 → 65,007 (36,526 → 4,001). With every `<script>` body, the CSP meta, asset names and the origin normalised away, both pages' HTML is identical to staging's, so the rendered markup does not change.
+
+The risk in a field list is the next field. If `ProjectList` starts to read `project.data.something` and nobody adds it here, it arrives undefined and the card silently loses it. Two guards. `SliceContext.projects` is now typed `ProjectCard[]`, a project whose `data` holds only the four fields, so reading a fifth is a svelte-check error. And `ProjectList.test.ts` renders the slice twice, once from a whole document carrying a marker in every field of the custom type and once from the same document cut down to `PROJECT_CARD_FIELDS`, and requires equal markup. Mutants: `project.data.intro` and `project["data"].order` added to the component each fail both the test and svelte-check; dropping `project.kicker` from the list fails the test.
+
+The first version of the guard was wrong for this repo. It imported the component with `?raw` and matched `project.data.<field>` with a regex. Two review lenses flagged it on the same ground: `CLAUDE.md` says never to assert on source as text, and the scan missed a bracket read (`project["data"].order` left it green). It is gone; the render test above replaced it. Round 2 then found the render test blind to one field: with a card image present the hero image is never drawn, so dropping `project.hero_image` from the list (and from the test that pins the query) left everything green. The test now also renders a project with no card image, both ways. Left open and known: a read gated on `isFilled.image` of an unfetched image field passes the render test (the marker is a string) and is caught only by the type; and nothing fails when a field is fetched but never read.
+
+The project pages are untouched: `loadProject` still fetches its one document whole. The sitemap's own query is separate and also untouched.
+
+Not done: the other half of the finding, about 45 KB of inline CSS from `inlineStyleThreshold: 50_000`. Lowering it trades inline bytes for a render-blocking request; that is a measured decision, not a small safe fix. Filed as #131.
+
+Lands on `staging`.

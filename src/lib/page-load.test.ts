@@ -136,6 +136,7 @@ describe("the project ordering", () => {
           { field: "my.project.order", direction: "asc" },
           { field: "document.first_publication_date", direction: "asc" },
         ],
+        fetch: ["project.title", "project.kicker", "project.card_image", "project.hero_image"],
       },
     ]);
   });
