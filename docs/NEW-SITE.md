@@ -15,7 +15,7 @@ grep -rn "your-prismic-repo-name\|reddoor-wireframer\|<Site name>\|<Client>" \
 
 | File                                  | Change                                                                                                                                         |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package.json` → `name`               | The site slug. Fleet audits match sites to Airtable rows by this.                                                                              |
+| `package.json` → `name`               | The site slug. Fleet audits match a site to its row in reddoorla/reddoor-maintenance's fleet database by this.                                 |
 | `.github/workflows/ci.yml`            | `netlify-site: "<slug>"` — drives the deploy-preview link CI comments on every PR.                                                             |
 | `slicemachine.config.json`            | `repositoryName` → the real Prismic repo. **See "Placeholder builds" below.**                                                                  |
 | `src/lib/seo.ts`                      | `SITE_NAME` (defaults to `"Reddoor"` — every `<title>` says so until you change it), `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`. |
