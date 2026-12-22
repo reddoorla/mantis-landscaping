@@ -19,10 +19,15 @@ describe("redirects while prerendering", () => {
 describe("headers on function-rendered responses", () => {
   // netlify.toml's [[headers]] reach only static files, so a page a function
   // renders (the contact page, a 404) gets these from the hook or not at all.
-  const netlify = readFileSync("netlify.toml", "utf8");
+  // Only the block that applies to every path: a later per-path block may
+  // set its own value for one of these.
+  const everyPath =
+    /\[\[headers\]\]\s+for = "\/\*"\s+\[headers\.values\]([^[]*)/.exec(
+      readFileSync("netlify.toml", "utf8"),
+    )?.[1] ?? "";
   const staticValue = (name: string) =>
-    new RegExp(`^\\s*${name} = "(.+)"$`, "m").exec(netlify)?.[1] ??
-    `${name} is not in netlify.toml`;
+    new RegExp(`^\\s*${name} = "(.+)"$`, "m").exec(everyPath)?.[1] ??
+    `${name} is not in netlify.toml's "/*" block`;
 
   it.each(["Strict-Transport-Security", "Cross-Origin-Opener-Policy"])(
     "%s matches what static responses carry",
