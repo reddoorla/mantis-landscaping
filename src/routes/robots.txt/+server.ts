@@ -16,7 +16,8 @@ export const GET: RequestHandler = ({ url }) => {
   // still emits as public static HTML) and Prismic preview URLs (which
   // canonicalize to the real page anyway). Content routes stay open. The list
   // is NOINDEX_PREFIXES in $lib/seo — the same one the layout's `noindex` meta
-  // reads, so the two cannot drift. On the vite dev server the fence drops
+  // reads, so the two cannot drift. (The meta also marks the bare "/preview",
+  // which is left fetchable on purpose: see PREVIEW_HOME there.) On the vite dev server the fence drops
   // entirely (a bare `Disallow:` is the spec's allow-everything rule) so the
   // fleet lighthouse audit can still score the fixtures page.
   //

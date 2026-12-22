@@ -54,7 +54,7 @@ export function isNoindexPath(pathname: string): boolean {
   return pathname === PREVIEW_HOME || NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
-/** A path under NOINDEX_PREFIXES, or a page whose load returns
+/** A path `isNoindexPath` marks, or a page whose load returns
  *  `noindex: true` (the DRAFT /privacy policy). From reddoor-starter. */
 export function isNoindexPage(pathname: string, data?: Record<string, unknown>): boolean {
   return isNoindexPath(pathname) || data?.noindex === true;

@@ -1167,4 +1167,8 @@ Tests: `isNoindexPath("/preview")` is true while `/preview-gardens` and `/previe
 
 Not done: `/slice-simulator` is still public on production. It carries the meta and robots.txt also disallows it, which is the trade-off `seo.ts` describes; the finding left it and so does this.
 
+Issue #12 asked for the opposite on one point: "in both `NOINDEX_PREFIXES` and robots". This PR keeps `/preview` out of robots.txt for the reason above, as the review's finding does. The issue also says the fix belongs in reddoorla/reddoor-starter first; that half is not done here and #12 stays open for it.
+
+Missed on the first push: adding a test under `src/lib` makes `docs/COMPONENTS.md` stale, and `ci / ci` went red on `scripts/capability-index.test.ts` (the `seo.ts` row counts 28 tests, not 27). I had run the three touched test files and not `pnpm verify`. The claims review caught it; the index is regenerated in a second commit.
+
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
