@@ -20,7 +20,7 @@ export const prerender = false;
  *  un-wired placeholder clone, because the route exists there too.
  *
  *  Only genuinely public, indexable routes belong here — never /dev/*, the
- *  slice simulator or /preview (see NOINDEX_PREFIXES in $lib/seo). */
+ *  slice simulator or /preview (see isNoindexPath in $lib/seo). */
 const STATIC_ROUTES = ["/contact-us", ...(PRIVACY_POLICY_DRAFT ? [] : [PRIVACY_PATH])];
 
 export const GET: RequestHandler = async ({ fetch, url }) => {

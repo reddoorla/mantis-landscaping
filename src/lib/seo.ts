@@ -41,13 +41,20 @@ export const OG_IMAGE_HEIGHT = 630;
  */
 export const NOINDEX_PREFIXES = ["/dev/", "/slice-simulator", "/preview/"];
 
-/** Whether a pathname falls under NOINDEX_PREFIXES. The trailing slash on
- *  "/dev/" is load-bearing: "/development" is a content route. */
+/** The bare preview route: the home page again, served at "/preview". An
+ *  exact match and not a prefix, so "/preview-x" stays a content route, and
+ *  not in NOINDEX_PREFIXES, so robots.txt does not also Disallow it: a
+ *  crawler has to fetch the page to read the meta. */
+const PREVIEW_HOME = "/preview";
+
+/** Whether a pathname falls under NOINDEX_PREFIXES, or is the bare preview
+ *  route. The trailing slash on "/dev/" is load-bearing: "/development" is a
+ *  content route. */
 export function isNoindexPath(pathname: string): boolean {
-  return NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
+  return pathname === PREVIEW_HOME || NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
-/** A path under NOINDEX_PREFIXES, or a page whose load returns
+/** A path `isNoindexPath` marks, or a page whose load returns
  *  `noindex: true` (the DRAFT /privacy policy). From reddoor-starter. */
 export function isNoindexPage(pathname: string, data?: Record<string, unknown>): boolean {
   return isNoindexPath(pathname) || data?.noindex === true;
