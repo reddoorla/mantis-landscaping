@@ -11,7 +11,10 @@ export type PageClient = {
   getByUID(type: "page", uid: string): Promise<PageDocument>;
   getAllByType(
     type: "project",
-    params?: { orderings?: { field: string; direction?: "asc" | "desc" }[] },
+    params?: {
+      orderings?: { field: string; direction?: "asc" | "desc" }[];
+      fetch?: string[];
+    },
   ): Promise<ProjectDocument[]>;
 };
 
@@ -22,6 +25,18 @@ export type ProjectClient = {
 export const PROJECT_ORDER = [
   { field: "my.project.order", direction: "asc" as const },
   { field: "document.first_publication_date", direction: "asc" as const },
+];
+
+/** The fields ProjectList renders: a title, a kicker and one image. Without
+ *  this the query returns whole project documents, case study included, and
+ *  the page serializes all of it into its inline data (34,579 of the home
+ *  page's 135,964 bytes on 2026-12-22, F03-80). A field ProjectList starts
+ *  to read must be added here, or it arrives undefined. */
+export const PROJECT_CARD_FIELDS = [
+  "project.title",
+  "project.kicker",
+  "project.card_image",
+  "project.hero_image",
 ];
 
 function isMiss(err: unknown) {
@@ -55,7 +70,12 @@ export async function loadPage(client: PageClient, uid: string) {
   }
   const listsProjects = page.data.slices.some((slice) => slice.slice_type === "project_list");
   const context: SliceContext = listsProjects
-    ? { projects: await client.getAllByType("project", { orderings: PROJECT_ORDER }) }
+    ? {
+        projects: await client.getAllByType("project", {
+          orderings: PROJECT_ORDER,
+          fetch: PROJECT_CARD_FIELDS,
+        }),
+      }
     : {};
   return { page, context, ...pageMeta(page) };
 }
