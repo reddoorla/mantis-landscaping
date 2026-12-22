@@ -163,9 +163,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  qs@<6.15.2: '>=6.15.2 <7'
-  uuid@<11.1.1: '>=11.1.1'
-  cookie@<0.7.0: '>=0.7.0 <1'
   sharp@<0.35.0: ^0.35.3
   '@anthropic-ai/claude-agent-sdk@<0.1.77': 0.1.77
 

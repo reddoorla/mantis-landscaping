@@ -1172,3 +1172,15 @@ Issue #12 asked for the opposite on one point: "in both `NOINDEX_PREFIXES` and r
 Missed on the first push: adding a test under `src/lib` makes `docs/COMPONENTS.md` stale, and `ci / ci` went red on `scripts/capability-index.test.ts` (the `seo.ts` row counts 28 tests, not 27). I had run the three touched test files and not `pnpm verify`. The claims review caught it; the index is regenerated in a second commit.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-22 — Three overrides that no longer do anything are gone (F03-76)
+
+The Reddoor-wide review (slice F03, finding F03-76) removed the whole `overrides:` block in a scratch copy and re-resolved: `qs` stayed 6.16.3, `uuid` 11.1.1 and `cookie` 0.7.2. So the three pins of 2026-07-14 change nothing, while `sharp` and the agent-SDK pin still do (without them `sharp` 0.33.5 and `zod` 3.25.76 come back with four highs). Their comment also called `cookie` "the one runtime-scope alert"; 0.7.2 arrives through `slice-machine-ui`, a devDependency.
+
+This removes the three lines and their comment, and leaves a note saying what was removed and to re-pin by range if an advisory returns. Proof that nothing moved, two ways. In place: `pnpm install --frozen-lockfile` refuses the old lockfile (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`), `pnpm install --lockfile-only` then changes three lines of `pnpm-lock.yaml`, the three entries in its own `overrides:` list, and no resolved version; the frozen install passes after. From scratch, with no lockfile at all and the new `pnpm-workspace.yaml`: `qs` 6.16.3, `uuid` 11.1.1, `cookie` 0.7.2 (plus 1.1.1 and 2.0.2, which the pin never matched), `sharp` 0.35.6, `zod` 4.6.7.
+
+`pnpm audit` is the same before and after, and it is not clean: 1 critical, new since the review measured "No known vulnerabilities" this morning. It is against pnpm itself, 12.5.1 from `packageManager` (GHSA-jg5c-8mvg-5wph, fixed in 12.10.0), and has nothing to do with these pins. Bumping the package manager is its own change and belongs to the fleet, since other sites pin the same version; it is recorded for the review and not done here.
+
+Kept: the `sharp` and agent-SDK overrides and their comments. `allowBuilds` is untouched: it names `@scarf/scarf`, `esbuild` and `protobufjs`; the finding did not cover them.
+
+No runtime code, no rendered byte. Lands on `staging`.
