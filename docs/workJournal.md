@@ -1179,8 +1179,8 @@ The Reddoor-wide review (slice F03, finding F03-76) removed the whole `overrides
 
 This removes the three lines and their comment, and leaves a note saying what was removed and to re-pin by range if an advisory returns. Proof that nothing moved, two ways. In place: `pnpm install --frozen-lockfile` refuses the old lockfile (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`), `pnpm install --lockfile-only` then changes three lines of `pnpm-lock.yaml`, the three entries in its own `overrides:` list, and no resolved version; the frozen install passes after. From scratch, with no lockfile at all and the new `pnpm-workspace.yaml`: `qs` 6.16.3, `uuid` 11.1.1, `cookie` 0.7.2 (plus 1.1.1 and 2.0.2, which the pin never matched), `sharp` 0.35.6, `zod` 4.6.7.
 
-`pnpm audit` is the same before and after, and it is not clean: 1 critical, new since the review measured "No known vulnerabilities" this morning. It is against pnpm itself, 12.5.1 from `packageManager` (GHSA-jg5c-8mvg-5wph, fixed in 12.10.0), and has nothing to do with these pins. Bumping the package manager is its own change and belongs to the fleet, since other sites pin the same version; it is recorded for the review and not done here.
+`pnpm audit` is the same before and after, and it is not clean: 1 critical, new since the review measured "No known vulnerabilities" this morning. It is against pnpm itself, 12.5.1 from `packageManager` (GHSA-jg5c-8mvg-5wph, fixed in 12.10.0), and has nothing to do with these pins. Bumping the package manager is its own change and belongs to the fleet, since Espada pins the same version (Roalson is on pnpm 11.11.0); it is recorded for the review and not done here.
 
-Kept: the `sharp` and agent-SDK overrides and their comments. `allowBuilds` is untouched: it names `@scarf/scarf`, `esbuild` and `protobufjs`; the finding did not cover them.
+Kept: the `sharp` and agent-SDK overrides and their comments. `allowBuilds` is untouched: it names `@scarf/scarf`, `esbuild`, `protobufjs` and `sharp`; the finding did not cover them.
 
 No runtime code, no rendered byte. Lands on `staging`.

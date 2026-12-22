@@ -11,8 +11,9 @@ minimumReleaseAge: 0
 # pnpm 11 reads overrides HERE, not package.json).
 # Removed 2026-12-22 (F03-76): the qs, uuid and cookie pins of 2026-07-14. The
 # tree resolves past each without them (qs 6.16.3, uuid 11.1.1, cookie 0.7.2,
-# all dev-only, through slice-machine-ui), and `pnpm audit` stays clean. If an
-# advisory for one of them returns, re-pin it here by range.
+# all dev-only, through Slice Machine's packages), and removing them adds no
+# advisory to `pnpm audit`. If one returns for any of them, re-pin it here by
+# range.
 # Cleared 2026-07-26:
 #   - sharp <0.35.0: inherited libvips CVEs (GHSA-f88m-g3jw-g9cj); transitive pin via
 #     @zerodevx/svelte-img > vite-imagetools > imagetools-core@6 (^0.33.1) — runtime scope
