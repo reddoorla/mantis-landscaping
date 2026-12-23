@@ -1210,3 +1210,17 @@ The project pages are untouched: `loadProject` still fetches its one document wh
 Not done: the other half of the finding, about 45 KB of inline CSS from `inlineStyleThreshold: 50_000`. Lowering it trades inline bytes for a render-blocking request; that is a measured decision, not a small safe fix. Filed as #131.
 
 Lands on `staging`.
+
+## 2026-12-22 — pnpm 12.30.1, past a critical advisory against pnpm itself
+
+The Reddoor-wide review's F03 slice found the package manager itself on the audit list: `packageManager` pinned pnpm 12.5.1, and GHSA-jg5c-8mvg-5wph ("pnpm v12 global-virtual-store escape", critical, `>=12.0.0 <12.10.0`) lets a malicious dependency's version string write files outside the store. It needs `enable-global-virtual-store=true`, which is off by default and which this repo does not set, though the advisory says pnpm turns it on for its own package-manager installs and runtime shims. The exposure is to the machines that install (CI, Netlify, a laptop), not to a visitor. The operator said yes to the bump on 12-22.
+
+The pin is now 12.30.1, the newest 12.x (published 12-17), not the 12.10.0 floor: the floor is eleven weeks old, and Renovate will not move the pin routinely, because the org preset disables pnpm minors and patches. Only a major or a security alert gets through, and one did while this was being written: Renovate's own security PRs, to 12.10.0, opened on Espada the same evening (reddoorla/espada#150 and #151); none was open here. `package.json` is the only place the version is written by hand; CI's `pnpm/action-setup` and Netlify take it from there (Netlify's own version was not read from a build log; its deploy preview built).
+
+`pnpm-lock.yaml` has two YAML documents, and only the first one changed: the one pnpm keeps about itself. It moves from 12.5.1 to 12.30.1 and gains two platform builds (linux loong64, netbsd x64). The second document, the site's own dependencies, is byte-identical (207,746 bytes), so no package a build or a visitor gets has moved. The header has to move with the pin: with the old one, `pnpm install --frozen-lockfile` stops with `ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE`. My first draft said the opposite, because I had run `pnpm -v` first and that alone rewrites the header; review caught it and a clean folder settled it.
+
+`pnpm audit`: 1 critical before, "No known vulnerabilities found" after. From a clean tree on Node 24.24.0, every step of `pnpm verify` was run: lint, svelte-check, build, the axe audit (0 violations, 8 routes), 879 unit tests and 97 `@smoke` specs. `ERR_PNPM_IGNORED_BUILDS` did not appear; `allowBuilds` is unchanged.
+
+One thing for the next promotion: a `pnpm-lock.yaml` conflict resolved by taking `main`'s side whole puts an older header under a 12.30.1 pin, and every frozen install (CI) then fails. Keep `staging`'s side of the header, or run a plain `pnpm install` and commit what it writes.
+
+No runtime code, no rendered byte. Lands on `staging`.
