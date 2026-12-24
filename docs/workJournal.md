@@ -1244,3 +1244,9 @@ Mutants, each red: 302 for 301 (6 tests), the redirect inside a session (2), a t
 Not done: a percent-encoded spelling such as `/%70review` still serves the copy, as it did before, because the hook compares the raw path; nothing is known to link there, and it is filed as #135. `/slice-simulator` stays public, which the decision does not cover. Issue #12 stays open for its reddoor-starter half.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-24 — `main` into `staging` before the promotion: pnpm stays at 12.30.1
+
+`main` held one change `staging` lacked, #133: Renovate's security PR moving pnpm from 12.5.1 to 12.10.0. `staging` had already gone to 12.30.1 for the same advisory (#132), so the two conflict in `package.json` and in pnpm's own header in `pnpm-lock.yaml`. `staging-bring-main.mjs` in reddoorla/reddoor-maintenance stops on a `package.json` conflict by design, so this merge was made by hand along its runbook. Both files are `staging`'s, as the 12-22 pnpm entry above says to do: 12.30.1 is past the fix that 12.10.0 brings, and #133 carries nothing else. The proof is a comparison with the point where the branches parted: `main` changed the `packageManager` line and the first of the lockfile's two YAML documents, the one pnpm keeps about itself; the second, the site's own dependencies, is byte-identical. A plain `pnpm install --lockfile-only` on the result changed nothing. The runbook's regression check printed `[]` too, but it prints `[]` for `main`'s older lockfile as well, so here it proves nothing.
+
+The tree is `staging`'s plus this entry. The merge exists so that `main` is a parent and the promotion does not conflict. Lands on `staging` as a merge commit, never a squash.
