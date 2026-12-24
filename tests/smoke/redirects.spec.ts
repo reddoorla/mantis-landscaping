@@ -21,3 +21,22 @@ test(
     expect(response.headers()["location"]).toBe("/contact-us?utm_source=x");
   },
 );
+
+test(
+  "/preview answers an unstored 301 to / outside a preview session",
+  { tag: "@smoke" },
+  async ({ request }) => {
+    const response = await request.get("/preview", { maxRedirects: 0 });
+    expect(response.status()).toBe(301);
+    expect(response.headers()["location"]).toBe("/");
+    expect(response.headers()["cache-control"]).toBe("no-store");
+  },
+);
+
+for (const path of ["/preview/", "/preview?utm_source=x", "/preview/?utm_source=x"]) {
+  test(`${path} ends on the home page's own address`, { tag: "@smoke" }, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(new URL(response.url()).pathname).toBe("/");
+  });
+}

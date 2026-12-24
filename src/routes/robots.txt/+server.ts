@@ -16,10 +16,11 @@ export const GET: RequestHandler = ({ url }) => {
   // still emits as public static HTML) and Prismic preview URLs (which
   // canonicalize to the real page anyway). Content routes stay open. The list
   // is NOINDEX_PREFIXES in $lib/seo — the same one the layout's `noindex` meta
-  // reads, so the two cannot drift. (The meta also marks the bare "/preview",
-  // which is left fetchable on purpose: see PREVIEW_HOME there.) On the vite dev server the fence drops
-  // entirely (a bare `Disallow:` is the spec's allow-everything rule) so the
-  // fleet lighthouse audit can still score the fixtures page.
+  // reads, so the two cannot drift. (The bare "/preview" is left
+  // fetchable on purpose: hooks.server.ts redirects it to "/", which a crawler
+  // has to be allowed to see.) On the vite dev server the fence drops entirely
+  // (a bare `Disallow:` is the spec's allow-everything rule) so the fleet
+  // lighthouse audit can still score the fixtures page.
   //
   // On the netlify.app mirror the Sitemap line is dropped — it would invite the
   // crawl of a duplicate site. Crawling itself is deliberately NOT refused
