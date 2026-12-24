@@ -1159,6 +1159,8 @@ Lands on `staging`. Production gets it at the operator's next staging → main p
 
 ## 2026-12-22 — The bare `/preview` route is noindex (F03-82, issue #12)
 
+> Superseded in part by 2026-12-24 — The bare `/preview` answers 301 to `/` outside a preview session.
+
 `https://mantislandscaping.com/preview` serves the home page a second time: the optional `[[preview=preview]]` segment matches with nothing after it. `NOINDEX_PREFIXES` holds `/preview/`, with its slash, so `/preview/about` was marked noindex and the bare route was not; measured today, it answers with no robots meta and a canonical of `/`. Issue #12 has said so since 2026-10-04, and the Reddoor-wide review found it still open (slice F03, finding F03-82).
 
 `isNoindexPath` now also matches `/preview` exactly. Two choices in that line are deliberate. It is an exact match, not the prefix `/preview`, so a content page an editor might one day call `/preview-gardens` stays indexable. And it is not added to `NOINDEX_PREFIXES`, because that list also writes robots.txt's `Disallow` lines, and a crawler that may not fetch the page never reads the meta that takes it out of the index; the page already canonicalises to `/`, so there is nothing to hide from a fetch.
@@ -1224,3 +1226,21 @@ The pin is now 12.30.1, the newest 12.x (published 12-17), not the 12.10.0 floor
 One thing for the next promotion: a `pnpm-lock.yaml` conflict resolved by taking `main`'s side whole puts an older header under a 12.30.1 pin, and every frozen install (CI) then fails. Keep `staging`'s side of the header, or run a plain `pnpm install` and commit what it writes.
 
 No runtime code, no rendered byte. Lands on `staging`.
+
+## 2026-12-24 — The bare `/preview` answers 301 to `/` outside a preview session (F03-82, issue #12)
+
+Two days ago #127 gave `/preview`, a second copy of the home page, a `noindex` beside its canonical of `/`. Google prefers one signal to two, and the operator chose the redirect (Q74 of the Reddoor-wide review, reddoorla/reddoor-workspace `decisions/2026-12-23-1643-reddoor-wide-review-answers.md`). So the `noindex` is gone and `src/hooks.server.ts` answers `/preview` with a 301 to `/`, query string kept, unless the request is part of a Prismic preview session.
+
+What counts as a session is the cookie `/api/preview` sets, read with the test `@prismicio/svelte`'s `enableAutoPreviews` uses (it holds a `.prismic.io` address), so `/preview` is served exactly when it would show draft content. The layout's own check is only that the cookie exists, and that is not the same thing: the toolbar leaves the cookie behind with nothing but a tracker id in it when a session ends. The layout is unchanged. `/api/preview?token=…`, where the token is exchanged for the cookie, is not touched.
+
+The trap was the 301 itself. A browser may keep a 301 for good. An editor who once opened `/preview` with no session would keep it, and every later preview of the home page (`/api/preview` → `/preview/` → `/preview`) would then go to the live page without asking the server. So this one redirect carries `cache-control: no-store`. The site's three older 301s do not and should not.
+
+It is in the hook and not in `netlify.toml` or `PERMANENT_REDIRECTS`, because Netlify's redirects cannot read this cookie, and the test that holds those two lists equal would make it unconditional.
+
+Measured on a production build: `/preview` 301 to `/`; `/preview?utm_source=x` 301 to `/?utm_source=x`; `/preview/` 308 (kit's own trailing-slash rule, before the hook) to `/preview`, then the 301; a cookie holding only a tracker, 301; `/preview/projects` still 200. With a cookie shaped like a live session but a made-up ref, the request reaches Prismic, which refuses the ref (a 500, as before this change). A real session needs an editor's click, so that is a check for after the promotion.
+
+Mutants, each red: 302 for 301 (6 tests), the redirect inside a session (2), a trailing slash still served (2), a query string still served (3), the `noindex` kept beside the redirect (1), no `no-store` (1), any cookie counted as a session (1). Two tests from #127 pinned the `noindex` and now pin its absence.
+
+Not done: `/slice-simulator` stays public, which the decision does not cover. Issue #12 stays open for its reddoor-starter half.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
