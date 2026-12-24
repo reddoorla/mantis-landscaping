@@ -1235,7 +1235,7 @@ What counts as a session is the cookie `/api/preview` sets, read with the test `
 
 The trap was the 301 itself. A browser may keep a 301 for good. An editor who once opened `/preview` with no session would keep it, and every later preview of the home page (`/api/preview` → `/preview/` → `/preview`) would then go to the live page without asking the server. So this one redirect carries `cache-control: no-store`. The site's three older 301s do not and should not.
 
-It is in the hook and not in `netlify.toml` or `PERMANENT_REDIRECTS`, because Netlify's redirects cannot read this cookie, and the test that holds those two lists equal would make it unconditional.
+It is in the hook and not in `netlify.toml` or `PERMANENT_REDIRECTS`, because a Netlify redirect can test that a cookie exists but not what it holds, and the test that holds those two lists equal would make it unconditional.
 
 Measured on a production build: `/preview` 301 to `/`; `/preview?utm_source=x` 301 to `/?utm_source=x`; `/preview/` 308 (kit's own trailing-slash rule, before the hook) to `/preview`, then the 301; a cookie holding only a tracker, 301; `/preview/projects` still 200. With a cookie shaped like a live session but a made-up ref, the request reaches Prismic, which refuses the ref (a 500, as before this change). A real session needs an editor's click, so that is a check for after the promotion.
 
