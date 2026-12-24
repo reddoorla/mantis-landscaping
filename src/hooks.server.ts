@@ -20,8 +20,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   const response = target
     ? new Response(null, { status: 301, headers: { location: `${target}${query}` } })
     : isPreviewCopyOfHome(event.url.pathname, event.cookies)
-      ? // no-store: a browser may keep a 301 for good, and an editor's would
-        // then send every later preview of the home page to the live one.
+      ? // no-store: a browser may keep a 301 that does not say otherwise, and
+        // an editor's would then send later home-page previews to the live one.
         new Response(null, {
           status: 301,
           headers: { location: `/${query}`, "cache-control": "no-store" },

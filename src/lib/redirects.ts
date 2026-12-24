@@ -18,9 +18,8 @@ export function redirectFor(pathname: string): string | null {
  * The bare `/preview` matches the home route with nothing after the segment, so
  * outside a Prismic preview session it is a second copy of the home page. The
  * session is the cookie `/api/preview` sets; the test is `enableAutoPreviews`'s
- * own, so this serves `/preview` exactly when that would serve draft content.
- * The toolbar leaves the cookie behind, without a repository in it, when a
- * session ends.
+ * own, so this serves `/preview` exactly when that would use the cookie. One
+ * with no repository in it (the inactive shape it documents) is no session.
  */
 export function isPreviewCopyOfHome(pathname: string, cookies: Pick<Cookies, "get">): boolean {
   return (

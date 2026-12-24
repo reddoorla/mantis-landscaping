@@ -102,14 +102,15 @@ describe("the bare /preview, which would serve the home page a second time", () 
     expect(resolved).toBe(false);
   });
 
-  // A browser may keep a 301 for good. An editor who once opened /preview with
-  // no session would then never reach a preview of the home page.
-  it("tells the browser not to store the redirect", async () => {
+  // A browser may keep a 301 that does not say otherwise. An editor who once
+  // opened /preview with no session could then miss a preview of the home page.
+  it("tells the browser not to store the redirect, and keeps the security headers", async () => {
     const { response } = await run("/preview");
     expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
   });
 
-  // What /api/preview sets, and what Prismic's toolbar rewrites it to.
+  // What /api/preview sets, and the active shape enableAutoPreviews documents.
   it.each([
     "https://mantis-landscaping.prismic.io/previews/abc:123?websitePreviewId=xyz",
     JSON.stringify({
@@ -126,7 +127,7 @@ describe("the bare /preview, which would serve the home page a second time", () 
     }
   });
 
-  it("redirects once the session has ended and the toolbar left only its tracker", async () => {
+  it("redirects when the cookie holds no repository, the inactive shape", async () => {
     const { response } = await run("/preview", JSON.stringify({ _tracker: "abc" }));
     expect(response.status).toBe(301);
   });
