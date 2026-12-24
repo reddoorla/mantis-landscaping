@@ -186,6 +186,12 @@ describe("noindex routes", () => {
     }
   });
 
+  it("leaves the bare /preview to its redirect, one signal and not two", () => {
+    expect(isNoindexPath("/preview")).toBe(false);
+    expect(isNoindexPath("/preview-gardens")).toBe(false);
+    expect(isNoindexPath("/previews")).toBe(false);
+  });
+
   it("leaves every real content route indexable", () => {
     for (const p of ["/", "/about", "/contact", "/work/case-study"]) {
       expect(isNoindexPath(p), p).toBe(false);

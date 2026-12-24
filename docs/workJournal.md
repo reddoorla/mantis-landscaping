@@ -1146,3 +1146,107 @@ The Opus review was clean in one round. It confirmed that every SDK option and r
 ## 2026-12-19 — The privacy page's Turnstile clause keeps its space ("your message and is used", not "messageand")
 
 Ported from reddoorla/reddoor-starter#263. Svelte 5 trims whitespace at a block's edge, so the line break between `{#if s.turnstile}` and "and" vanished, and with Turnstile on a visitor read "goes to Reddoor with your messageand is used to confirm the form came from a real browser". "message" now sits inside both branches, so the space is inside a text node; the lawyer's wording is otherwise unchanged. The starter's test came with it: it asserts the full phrase with Turnstile on and off, and it fails on the old page (1 of 15 or 16).
+
+## 2026-12-22 — Function-rendered responses carry the same HSTS and COOP as static ones (F03-74)
+
+The Reddoor-wide review (slice F03, finding F03-74) measured two different answers from one site. `curl -sI https://mantislandscaping.com/` (a static file) returns `strict-transport-security: max-age=63072000; includeSubDomains; preload` and `cross-origin-opener-policy: same-origin`. `curl -sI https://mantislandscaping.com/contact-us` (rendered by a function) returns `strict-transport-security: max-age=31536000` and no COOP at all; both were measured again today before the change. `netlify.toml`'s `[[headers]]` reach only static files, and `src/hooks.server.ts` set four headers but not these two, while `docs/security.md` has said all along that the headers are set in both places.
+
+The hook now sets both, at `netlify.toml`'s values. The new test in `src/hooks-building.test.ts` reads the two values out of `netlify.toml` and holds the hook's response to them, so the two places cannot drift apart silently. My first version of that test went red for the wrong reason: its stub event had no `request`, so the hook threw before reaching the headers, and the "red" proved nothing. With a `request` in the stub, three mutants each turned exactly one case red: the COOP line removed, the HSTS line removed, and HSTS set to Netlify's default `max-age=31536000`.
+
+Not done here, on purpose: the hook's `Permissions-Policy` still lacks `interest-cohort=()`, which `netlify.toml` has, and CSP reports still end in a `console.warn`. Both are in the same finding and neither is this PR's two headers. Whether Netlify lets a function's own headers through is not something the unit test can see. The deploy preview proves it for COOP: `/contact-us` and a 404 there answer `cross-origin-opener-policy: same-origin`, once, and `staging` without this change answers none. It cannot prove it for HSTS, a belief review round 1 corrected: Netlify rewrites HSTS on every `netlify.app` response (staging's static `/` says `max-age=31536000; includeSubDomains; preload`, whatever `netlify.toml` says), so the preview's HSTS line is the same with or without this change. The real check is `curl -sI https://mantislandscaping.com/contact-us` after the next promotion; if Netlify overrides the value there too, nothing is worse than today.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-22 — The bare `/preview` route is noindex (F03-82, issue #12)
+
+> Superseded in part by 2026-12-24 — The bare `/preview` answers 301 to `/` outside a preview session.
+
+`https://mantislandscaping.com/preview` serves the home page a second time: the optional `[[preview=preview]]` segment matches with nothing after it. `NOINDEX_PREFIXES` holds `/preview/`, with its slash, so `/preview/about` was marked noindex and the bare route was not; measured today, it answers with no robots meta and a canonical of `/`. Issue #12 has said so since 2026-10-04, and the Reddoor-wide review found it still open (slice F03, finding F03-82).
+
+`isNoindexPath` now also matches `/preview` exactly. Two choices in that line are deliberate. It is an exact match, not the prefix `/preview`, so a content page an editor might one day call `/preview-gardens` stays indexable. And it is not added to `NOINDEX_PREFIXES`, because that list also writes robots.txt's `Disallow` lines, and a crawler that may not fetch the page never reads the meta that takes it out of the index; the page already canonicalises to `/`, so there is nothing to hide from a fetch.
+
+Tests: `isNoindexPath("/preview")` is true while `/preview-gardens` and `/previews` are false, and the layout test reads `noindex` out of the rendered `<head>` at `/preview`. Mutants: with the exact match removed, 2 of 39 go red (both new tests); with a prefix match instead, 1 of 39 goes red (the `/preview-gardens` line).
+
+Not done: `/slice-simulator` is still public on production. It carries the meta and robots.txt also disallows it, which is the trade-off `seo.ts` describes; the finding left it and so does this.
+
+Issue #12 asked for the opposite on one point: "in both `NOINDEX_PREFIXES` and robots". This PR keeps `/preview` out of robots.txt for the reason above, as the review's finding does. The issue also says the fix belongs in reddoorla/reddoor-starter first; that half is not done here and #12 stays open for it.
+
+Missed on the first push: adding a test under `src/lib` makes `docs/COMPONENTS.md` stale, and `ci / ci` went red on `scripts/capability-index.test.ts` (the `seo.ts` row counts 28 tests, not 27). I had run the three touched test files and not `pnpm verify`. The claims review caught it; the index is regenerated in a second commit.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-22 — Three overrides that no longer do anything are gone (F03-76)
+
+The Reddoor-wide review (slice F03, finding F03-76) removed the whole `overrides:` block in a scratch copy and re-resolved: `qs` stayed 6.16.3, `uuid` 11.1.1 and `cookie` 0.7.2. So the three pins of 2026-07-14 change nothing, while `sharp` and the agent-SDK pin still do (without them `sharp` 0.33.5 and `zod` 3.25.76 come back with four highs). Their comment also called `cookie` "the one runtime-scope alert"; 0.7.2 arrives through `slice-machine-ui`, a devDependency.
+
+This removes the three lines and their comment, and leaves a note saying what was removed and to re-pin by range if an advisory returns. Proof that nothing moved, two ways. In place: `pnpm install --frozen-lockfile` refuses the old lockfile (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`), `pnpm install --lockfile-only` then changes three lines of `pnpm-lock.yaml`, the three entries in its own `overrides:` list, and no resolved version; the frozen install passes after. From scratch, with no lockfile at all and the new `pnpm-workspace.yaml`: `qs` 6.16.3, `uuid` 11.1.1, `cookie` 0.7.2 (plus 1.1.1 and 2.0.2, which the pin never matched), `sharp` 0.35.6, `zod` 4.6.7.
+
+`pnpm audit` is the same before and after, and it is not clean: 1 critical, new since the review measured "No known vulnerabilities" this morning. It is against pnpm itself, 12.5.1 from `packageManager` (GHSA-jg5c-8mvg-5wph, fixed in 12.10.0), and has nothing to do with these pins. Bumping the package manager is its own change and belongs to the fleet, since Espada pins the same version (Roalson is on pnpm 11.11.0); it is recorded for the review and not done here.
+
+Kept: the `sharp` and agent-SDK overrides and their comments. `allowBuilds` is untouched: it names `@scarf/scarf`, `esbuild`, `protobufjs` and `sharp`; the finding did not cover them.
+
+No runtime code, no rendered byte. Lands on `staging`.
+
+## 2026-12-22 — Five doc lines and one code comment say what the repo is now (F03-78)
+
+The Reddoor-wide review (slice F03, finding F03-78) checked the docs against the code. `docs/STARTER.md` said "Nine Slice Machine shared slices" and named nine; `src/lib/slices` holds seventeen folders, each with `model.json`, `mocks.json` and a test file. Its tree listed `src/params/`; the matcher is one file, `src/params.ts`. It, `.env.example` and `docs/NEW-SITE.md` each tied the fleet's record of a site to Airtable; the forms ingest has looked sites up in the fleet database alone since reddoorla/reddoor-maintenance#612, so the three lines now say "fleet row" or "fleet database" without naming a store that can change again. Review found the term defined nowhere in this repo, so two of the three say whose database it is (reddoorla/reddoor-maintenance's), and `.env.example` says where the slug comes from (`name` in `package.json`). `src/routes/health/+server.ts` said "under adapter-netlify v6"; 7.1.1 is installed, and the comment no longer carries a version.
+
+`docs/NEW-SITE.md` was not in the finding. It has the same Airtable claim in one table cell, so it is corrected here rather than left to be found again.
+
+Not done: `docs/STARTER.md`'s Getting Started and `docs/migration.md` describe standing up a new site and importing content, which a launched site never does again. The finding notes it and asks only for the corrections above; whether a launched site should carry the starter's docs at all is a fleet question.
+
+Docs and one comment: no code path, test or rendered byte changes. Lands on `staging`.
+
+## 2026-12-22 — The project list asks Prismic for the four fields it renders (F03-80)
+
+The Reddoor-wide review (slice F03, finding F03-80) measured the home page at about 136 KB, about a quarter of it one object in the inline data: `context.projects`. `loadPage` fetched every `project` document whole, case study slices included, for a `ProjectList` that renders a title, a kicker and one image per project.
+
+The query now passes `fetch` with `PROJECT_CARD_FIELDS`: `project.title`, `project.kicker`, `project.card_image`, `project.hero_image`. Measured on a production build against `staging`, same content: `/` 135,981 → 103,450 bytes (inline script 44,698 → 12,173) and `/projects` 97,538 → 65,007 (36,526 → 4,001). With every `<script>` body, the CSP meta, asset names and the origin normalised away, both pages' HTML is identical to staging's, so the rendered markup does not change.
+
+The risk in a field list is the next field. If `ProjectList` starts to read `project.data.something` and nobody adds it here, it arrives undefined and the card silently loses it. Two guards. `SliceContext.projects` is now typed `ProjectCard[]`, a project whose `data` holds only the four fields, so reading a fifth is a svelte-check error. And `ProjectList.test.ts` renders the slice twice, once from a whole document carrying a marker in every field of the custom type and once from the same document cut down to `PROJECT_CARD_FIELDS`, and requires equal markup. Mutants: `project.data.intro` and `project["data"].order` added to the component each fail both the test and svelte-check; dropping `project.kicker` from the list fails the test.
+
+The first version of the guard was wrong for this repo. It imported the component with `?raw` and matched `project.data.<field>` with a regex. Two review lenses flagged it on the same ground: `CLAUDE.md` says never to assert on source as text, and the scan missed a bracket read (`project["data"].order` left it green). It is gone; the render test above replaced it. Round 2 then found the render test blind to one field: with a card image present the hero image is never drawn, so dropping `project.hero_image` from the list (and from the test that pins the query) left everything green. The test now also renders a project with no card image, both ways. Left open and known: a read gated on `isFilled.image` of an unfetched image field passes the render test (the marker is a string) and is caught only by the type; and nothing fails when a field is fetched but never read.
+
+The project pages are untouched: `loadProject` still fetches its one document whole. The sitemap's own query is separate and also untouched.
+
+Not done: the other half of the finding, about 45 KB of inline CSS from `inlineStyleThreshold: 50_000`. Lowering it trades inline bytes for a render-blocking request; that is a measured decision, not a small safe fix. Filed as #131.
+
+Lands on `staging`.
+
+## 2026-12-22 — pnpm 12.30.1, past a critical advisory against pnpm itself
+
+The Reddoor-wide review's F03 slice found the package manager itself on the audit list: `packageManager` pinned pnpm 12.5.1, and GHSA-jg5c-8mvg-5wph ("pnpm v12 global-virtual-store escape", critical, `>=12.0.0 <12.10.0`) lets a malicious dependency's version string write files outside the store. It needs `enable-global-virtual-store=true`, which is off by default and which this repo does not set, though the advisory says pnpm turns it on for its own package-manager installs and runtime shims. The exposure is to the machines that install (CI, Netlify, a laptop), not to a visitor. The operator said yes to the bump on 12-22.
+
+The pin is now 12.30.1, the newest 12.x (published 12-17), not the 12.10.0 floor: the floor is eleven weeks old, and Renovate will not move the pin routinely, because the org preset disables pnpm minors and patches. Only a major or a security alert gets through, and one did while this was being written: Renovate's own security PRs, to 12.10.0, opened on Espada the same evening (reddoorla/espada#150 and #151); none was open here. `package.json` is the only place the version is written by hand; CI's `pnpm/action-setup` and Netlify take it from there (Netlify's own version was not read from a build log; its deploy preview built).
+
+`pnpm-lock.yaml` has two YAML documents, and only the first one changed: the one pnpm keeps about itself. It moves from 12.5.1 to 12.30.1 and gains two platform builds (linux loong64, netbsd x64). The second document, the site's own dependencies, is byte-identical (207,746 bytes), so no package a build or a visitor gets has moved. The header has to move with the pin: with the old one, `pnpm install --frozen-lockfile` stops with `ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE`. My first draft said the opposite, because I had run `pnpm -v` first and that alone rewrites the header; review caught it and a clean folder settled it.
+
+`pnpm audit`: 1 critical before, "No known vulnerabilities found" after. From a clean tree on Node 24.24.0, every step of `pnpm verify` was run: lint, svelte-check, build, the axe audit (0 violations, 8 routes), 879 unit tests and 97 `@smoke` specs. `ERR_PNPM_IGNORED_BUILDS` did not appear; `allowBuilds` is unchanged.
+
+One thing for the next promotion: a `pnpm-lock.yaml` conflict resolved by taking `main`'s side whole puts an older header under a 12.30.1 pin, and every frozen install (CI) then fails. Keep `staging`'s side of the header, or run a plain `pnpm install` and commit what it writes.
+
+No runtime code, no rendered byte. Lands on `staging`.
+
+## 2026-12-24 — The bare `/preview` answers 301 to `/` outside a preview session (F03-82, issue #12)
+
+Two days ago #127 gave `/preview`, a second copy of the home page, a `noindex` beside its canonical of `/`. Google prefers one signal to two, and the operator chose the redirect (Q74 of the Reddoor-wide review, reddoorla/reddoor-workspace `decisions/2026-12-23-1643-reddoor-wide-review-answers.md`). So the `noindex` is gone and `src/hooks.server.ts` answers `/preview` with a 301 to `/`, query string kept, unless the request is part of a Prismic preview session.
+
+What counts as a session is the cookie `/api/preview` sets, read with the test `@prismicio/svelte`'s `enableAutoPreviews` uses (it holds a `.prismic.io` address), so `/preview` is served exactly when that would use the cookie. The layout's own check is only that the cookie exists, which is looser: `enableAutoPreviews` documents an inactive cookie that holds a tracker id and no repository. My first draft said the toolbar leaves that behind when a session ends. Review read the toolbar Prismic serves today and it deletes the cookie; the claim had come from the library's comment. The behaviour is right for both. The layout is unchanged. `/api/preview?token=…`, where the token is exchanged for the cookie, is not touched.
+
+The trap was the 301 itself. A browser may keep a 301 that does not say otherwise. An editor who had opened `/preview` with no session could then have every later preview of the home page (`/api/preview` → `/preview/` → `/preview`) sent to the live page without asking the server. So this one redirect carries `cache-control: no-store`. Netlify already sends `no-cache` on a function response that sets nothing, seen on the `/preview/` 308, so it may never have happened in production; the header says it here instead of resting on the host's default. The site's three older 301s are the same for everyone and do not need it.
+
+It is in the hook and not in `netlify.toml` or `PERMANENT_REDIRECTS`, because a Netlify redirect can test that a cookie exists but not what it holds, and the test that holds those two lists equal would make it unconditional.
+
+Measured on a production build: `/preview` 301 to `/`; `/preview?utm_source=x` 301 to `/?utm_source=x`; `/preview/` 308 (kit's own trailing-slash rule, before the hook) to `/preview`, then the 301; a cookie holding only a tracker id, 301; `/preview/projects` still 200. With a cookie shaped like a live session but a made-up ref, the request reaches Prismic, which refuses the ref (a 500, as before this change). A real session needs an editor's click, so that is a check for after the promotion.
+
+Mutants, each red: 302 for 301 (6 tests), the redirect inside a session (2), a trailing slash still served (2), a query string still served (3), the `noindex` kept beside the redirect (2), no `no-store` (1), any cookie counted as a session (1), the redirect returned before the security headers are set (1). Two tests from #127 pinned the `noindex` and now pin its absence.
+
+Not done: a percent-encoded spelling such as `/%70review` still serves the copy, as it did before, because the hook compares the raw path; nothing is known to link there, and it is filed as #135. `/slice-simulator` stays public, which the decision does not cover. Issue #12 stays open for its reddoor-starter half.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-24 — `main` into `staging` before the promotion: pnpm stays at 12.30.1
+
+`main` held one change `staging` lacked, #133: Renovate's security PR moving pnpm from 12.5.1 to 12.10.0. `staging` had already gone to 12.30.1 for the same advisory (#132), so the two conflict in `package.json` and in pnpm's own header in `pnpm-lock.yaml`. `staging-bring-main.mjs` in reddoorla/reddoor-maintenance stops on a `package.json` conflict by design, so this merge was made by hand along its runbook. Both files are `staging`'s, as the 12-22 pnpm entry above says to do: 12.30.1 is past the fix that 12.10.0 brings, and #133 carries nothing else. The proof is a comparison with the point where the branches parted: `main` changed the `packageManager` line and the first of the lockfile's two YAML documents, the one pnpm keeps about itself; the second, the site's own dependencies, is byte-identical. A plain `pnpm install --lockfile-only` on the result changed nothing. The runbook's regression check printed `[]` too, but it prints `[]` for `main`'s older lockfile as well, so here it proves nothing.
+
+The tree is `staging`'s plus this entry. The merge exists so that `main` is a parent and the promotion does not conflict. Lands on `staging` as a merge commit, never a squash.

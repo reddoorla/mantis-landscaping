@@ -42,12 +42,14 @@ export const OG_IMAGE_HEIGHT = 630;
 export const NOINDEX_PREFIXES = ["/dev/", "/slice-simulator", "/preview/"];
 
 /** Whether a pathname falls under NOINDEX_PREFIXES. The trailing slash on
- *  "/dev/" is load-bearing: "/development" is a content route. */
+ *  "/dev/" is load-bearing: "/development" is a content route. The bare
+ *  "/preview" is not here: hooks.server.ts redirects it to "/", and a page a
+ *  crawler is sent away from needs no second signal. */
 export function isNoindexPath(pathname: string): boolean {
   return NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
-/** A path under NOINDEX_PREFIXES, or a page whose load returns
+/** A path `isNoindexPath` marks, or a page whose load returns
  *  `noindex: true` (the DRAFT /privacy policy). From reddoor-starter. */
 export function isNoindexPage(pathname: string, data?: Record<string, unknown>): boolean {
   return isNoindexPath(pathname) || data?.noindex === true;

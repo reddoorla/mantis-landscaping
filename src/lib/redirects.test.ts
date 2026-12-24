@@ -23,11 +23,14 @@ function netlifyRedirects() {
     });
 }
 
-const run = async (path: string) => {
+const run = async (path: string, previewCookie?: string) => {
   const url = new URL(`https://mantislandscaping.com${path}`);
+  const cookies = {
+    get: (name: string) => (name === "io.prismic.preview" ? previewCookie : undefined),
+  };
   let resolved = false;
   const response = await handle({
-    event: { url, request: new Request(url) } as never,
+    event: { url, cookies, request: new Request(url) } as never,
     resolve: async () => {
       resolved = true;
       return new Response("page", { status: 200 });
@@ -83,4 +86,57 @@ describe("permanent redirects for the Blux paths folded into one page", () => {
     const { response } = await run("/ediblegardens");
     expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
   });
+});
+
+describe("the bare /preview, which would serve the home page a second time", () => {
+  it.each([
+    ["/preview", "/"],
+    ["/preview/", "/"],
+    ["/preview?utm_source=x", "/?utm_source=x"],
+    ["/preview/?utm_source=x", "/?utm_source=x"],
+    ["/preview?token=abc", "/?token=abc"],
+  ])("%s answers 301 to %s outside a preview session", async (path, to) => {
+    const { response, resolved } = await run(path);
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(to);
+    expect(resolved).toBe(false);
+  });
+
+  // A browser may keep a 301 that does not say otherwise. An editor who once
+  // opened /preview with no session could then miss a preview of the home page.
+  it("tells the browser not to store the redirect, and keeps the security headers", async () => {
+    const { response } = await run("/preview");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+  });
+
+  // What /api/preview sets, and the active shape enableAutoPreviews documents.
+  it.each([
+    "https://mantis-landscaping.prismic.io/previews/abc:123?websitePreviewId=xyz",
+    JSON.stringify({
+      _tracker: "abc",
+      "mantis-landscaping.prismic.io": {
+        preview: "https://mantis-landscaping.prismic.io/previews/abc:123?websitePreviewId=xyz",
+      },
+    }),
+  ])("is served in a preview session (cookie %s)", async (cookie) => {
+    for (const path of ["/preview", "/preview/", "/preview?utm_source=x"]) {
+      const { response, resolved } = await run(path, cookie);
+      expect(resolved, path).toBe(true);
+      expect(response.status, path).toBe(200);
+    }
+  });
+
+  it("redirects when the cookie holds no repository, the inactive shape", async () => {
+    const { response } = await run("/preview", JSON.stringify({ _tracker: "abc" }));
+    expect(response.status).toBe(301);
+  });
+
+  it.each(["/preview/projects", "/preview-gardens", "/previews", "/api/preview?token=abc"])(
+    "%s is left alone",
+    async (path) => {
+      const { resolved } = await run(path);
+      expect(resolved).toBe(true);
+    },
+  );
 });

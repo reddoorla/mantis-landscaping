@@ -39,6 +39,10 @@ describe("the robots meta a page's load asks for", () => {
     expect(await robotsAt("/privacy", { title: "Privacy Policy", noindex: true })).toBe("noindex");
   });
 
+  it("is absent on /preview, which redirects to / instead", async () => {
+    expect(await robotsAt("/preview", { title: "Home" })).toBeNull();
+  });
+
   it("is absent on an ordinary page", async () => {
     expect(await robotsAt("/projects", { title: "Projects" })).toBeNull();
   });
