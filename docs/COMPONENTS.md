@@ -65,7 +65,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
 | [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
 | [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime` | 26 |  |
-| [`redirects.ts`](../src/lib/redirects.ts) | `PERMANENT_REDIRECTS`, `redirectFor` | 3 |  |
+| [`redirects.ts`](../src/lib/redirects.ts) | `PERMANENT_REDIRECTS`, `redirectFor`, `isPreviewCopyOfHome` | 5 |  |
 | [`routes.ts`](../src/lib/routes.ts) | `CONTACT_UID`, `ROUTED_ELSEWHERE` | — |  |
 | [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 28 | Site-wide SEO configuration + helpers |
 | [`page-url.ts`](../src/lib/server/page-url.ts) | `pageUrl` | 2 |  |
@@ -85,4 +85,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-64 modules, 427 tests behind them.
+64 modules, 429 tests behind them.

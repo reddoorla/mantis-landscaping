@@ -186,9 +186,8 @@ describe("noindex routes", () => {
     }
   });
 
-  it("marks the bare /preview route, the home page again, noindex", () => {
-    expect(isNoindexPath("/preview")).toBe(true);
-    // An exact match: a content route that starts with the same letters stays.
+  it("leaves the bare /preview to its redirect, one signal and not two", () => {
+    expect(isNoindexPath("/preview")).toBe(false);
     expect(isNoindexPath("/preview-gardens")).toBe(false);
     expect(isNoindexPath("/previews")).toBe(false);
   });

@@ -1,6 +1,6 @@
 import type { Handle } from "@sveltejs/kit/hooks";
 import { building } from "$app/env";
-import { redirectFor } from "$lib/redirects";
+import { isPreviewCopyOfHome, redirectFor } from "$lib/redirects";
 import { actionHref } from "$lib/action-url";
 import { CONTACT_UID } from "$lib/routes";
 
@@ -19,12 +19,19 @@ export const handle: Handle = async ({ event, resolve }) => {
   const query = building ? "" : event.url.search;
   const response = target
     ? new Response(null, { status: 301, headers: { location: `${target}${query}` } })
-    : unnamedContactPost(event.url, event.request.method)
-      ? new Response(null, {
-          status: 307,
-          headers: { location: `${CONTACT_PATH}${actionHref(event.url.search, "contact")}` },
+    : isPreviewCopyOfHome(event.url.pathname, event.cookies)
+      ? // no-store: a browser may keep a 301 for good, and an editor's would
+        // then send every later preview of the home page to the live one.
+        new Response(null, {
+          status: 301,
+          headers: { location: `/${query}`, "cache-control": "no-store" },
         })
-      : await resolve(event);
+      : unnamedContactPost(event.url, event.request.method)
+        ? new Response(null, {
+            status: 307,
+            headers: { location: `${CONTACT_PATH}${actionHref(event.url.search, "contact")}` },
+          })
+        : await resolve(event);
 
   // netlify.toml's [[headers]] reach only static files, so a response a
   // function renders carries these two from here, at netlify.toml's values.
