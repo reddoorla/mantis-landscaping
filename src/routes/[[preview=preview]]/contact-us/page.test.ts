@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { contrast, shownText } from "../../test-utils/theme-colors";
+import { contrast, shownText } from "../../../test-utils/theme-colors";
 
 // `use:enhance` needs no behaviour here — these cases are about what the page
 // renders and where focus lands, not about submission.

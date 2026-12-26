@@ -1250,3 +1250,33 @@ Lands on `staging`. Production gets it at the operator's next staging → main p
 `main` held one change `staging` lacked, #133: Renovate's security PR moving pnpm from 12.5.1 to 12.10.0. `staging` had already gone to 12.30.1 for the same advisory (#132), so the two conflict in `package.json` and in pnpm's own header in `pnpm-lock.yaml`. `staging-bring-main.mjs` in reddoorla/reddoor-maintenance stops on a `package.json` conflict by design, so this merge was made by hand along its runbook. Both files are `staging`'s, as the 12-22 pnpm entry above says to do: 12.30.1 is past the fix that 12.10.0 brings, and #133 carries nothing else. The proof is a comparison with the point where the branches parted: `main` changed the `packageManager` line and the first of the lockfile's two YAML documents, the one pnpm keeps about itself; the second, the site's own dependencies, is byte-identical. A plain `pnpm install --lockfile-only` on the result changed nothing. The runbook's regression check printed `[]` too, but it prints `[]` for `main`'s older lockfile as well, so here it proves nothing.
 
 The tree is `staging`'s plus this entry. The merge exists so that `main` is a parent and the promotion does not conflict. Lands on `staging` as a merge commit, never a squash.
+
+## 2026-12-26 — Eighteen filed issues, in three PRs (#138, #139, and this one)
+
+The issue cleanup (reddoorla/reddoor-workspace `briefs/2026-12-26-issue-cleanup/`) gave this repo's 18 open issues to one session. None was already fixed.
+
+**What a visitor gets.** The Turnstile widget no longer sticks out of the contact form on a 320px phone (#71): Cloudflare's normal box is 300px wide and the column is 272, so under 300 the compact one is drawn. The room kept for it was wrong too. The iframe is 65px tall but sits on a text line, and with Cloudflare's own script the mount measured 73.6px, 148.6 compact, so the button below moved 8.6px when the widget arrived. Carousels nobody can see stop rotating (#31). At 390 the values carousel wrote to the DOM 0 times in 6s off screen and 49 on screen. My first check of that proved nothing, because it watched the pillars carousel, which never autoplays.
+
+**What an editor gets.** Previewing the contact page shows its form (#16). Review found the cost of moving the route: the live page's outage fallback came with it, so a stale preview session would have shown a contact page with its copy silently gone. A preview now fails there, as it does on every other page. `/%70review` redirects like `/preview` (#135), and the noindex and canonical tags read the decoded path as well; they had the same hole for every page under it. A form sent from the preview is a real submission.
+
+**The gate.** It draws the widget, with Cloudflare's test key and a stand-in for their script, and follows the projects linked from `/projects` instead of naming one an editor may rename (#23). `case-study-slideshow`, `titles-meta` and `mobile-overflow` got the waits and routes their issues asked for (#64, #72, #74, #104).
+
+**Unit tests that froze the design** (#21, #22). A call to action's name no longer includes its " +", icons are counted per item, and the focus floor, the reduced-motion reset and the reveal's hidden state are read through the compiled stylesheet instead of matched as text. The check that the edits #21 names stay green was run: an arrow in place of " +" in all three slices, and `text-dark` for `text-primary` on Steps' gold ground, 136 tests pass. `theme-contrast` lost its own colour parser (#63), and the shared helper reads `translate` and `scale` per axis (#67), so a grow-in underline and a centred bullet are measured. `top-full`, which #67 calls optional, is still refused.
+
+Reading an axis as "left alone" is where that helper can lie, and it took three review rounds. The first version called a box clear when its translate sat in a variable the pseudo-element set on itself (`after:[--lift:-2rem] after:translate-y-(--lift)` draws a line through the label). My fix read those variables, and was wrong again for `unset` and for inherited values that use them. So it was cut: the helper refuses any variable a pseudo-element sets itself. Nothing in `src` uses one. Two leftover nits are in #141.
+
+**`animateIn` writes longhands** (#106). A `transition` shorthand holding a `var()` reads back as "" once the delay is written after it, which is why the tests had to record the setter, and why a later write to the duration passed them. With longhands the element says what it was left with, and `src/test-utils/inline-transition.ts` is gone. In Chromium all 15 reveals on `/dev/animate-in` have the same computed property, duration, curve and delay as before.
+
+**`inlineStyleThreshold` stays at 50,000** (#131). Home page at 390 wide, slow 4G (150 ms, 1.6 Mbps), CPU slowed 4x, brotli, images served locally, median of 7, both builds interleaved:
+
+|                    | first paint, inlined | first paint, separate file | LCP, inlined | LCP, separate file |
+| ------------------ | -------------------- | -------------------------- | ------------ | ------------------ |
+| first view of `/`  | 332 ms               | 648 ms                     | 1724 ms      | 1672 ms            |
+| repeat view of `/` | 344 ms               | 332 ms                     | 344 ms       | 332 ms             |
+| then `/projects`   | 352 ms               | 340 ms                     | 1204 ms      | 1204 ms            |
+
+The separate file wins 52 ms of LCP and loses 316 ms of first paint. The home page is 19,246 bytes compressed inlined and 10,594 without. It was a local HTTP/1.1 server, not Netlify's CDN.
+
+`/dev/match` is retired (#27): it had answered 500 since the photos moved to Prismic. The match-harness recipe in reddoorla/reddoor-maintenance still names it, so a recipe upgrade could bring its `.prettierignore` lines back. #53 and #54 are a test and a one-word fix to the capability index.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.

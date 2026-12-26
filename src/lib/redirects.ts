@@ -6,6 +6,20 @@ export const PERMANENT_REDIRECTS: Readonly<Record<string, string>> = {
   "/contact": "/contact-us",
 };
 
+/**
+ * The path SvelteKit routes on. `event.url` keeps the request's own spelling,
+ * so `/%70review` renders the home route while comparing unequal to `/preview`
+ * (#135). Decoded as kit does it (`decode_pathname` in its utils/url.js: `%25`
+ * is left alone); a malformed path, which matches no route, stays as it is.
+ */
+export function decodedPath(pathname: string): string {
+  try {
+    return pathname.split("%25").map(decodeURI).join("%25");
+  } catch {
+    return pathname;
+  }
+}
+
 const withoutTrailingSlash = (pathname: string) =>
   pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 

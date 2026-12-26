@@ -23,13 +23,31 @@ test(
 );
 
 test(
-  "/preview answers an unstored 301 to / outside a preview session",
+  "/preview, however it is spelled or asked for, answers an unstored 301 to / outside a preview session",
   { tag: "@smoke" },
   async ({ request }) => {
-    const response = await request.get("/preview", { maxRedirects: 0 });
-    expect(response.status()).toBe(301);
-    expect(response.headers()["location"]).toBe("/");
-    expect(response.headers()["cache-control"]).toBe("no-store");
+    for (const [method, path] of [
+      ["GET", "/preview"],
+      ["HEAD", "/preview"],
+      ["GET", "/%70review"],
+    ]) {
+      const response = await request.fetch(path, { method, maxRedirects: 0 });
+      expect(response.status(), `${method} ${path}`).toBe(301);
+      expect(response.headers()["location"], `${method} ${path}`).toBe("/");
+      expect(response.headers()["cache-control"], `${method} ${path}`).toBe("no-store");
+    }
+  },
+);
+
+test(
+  "a preview of the contact page shows its form, as the live page does",
+  { tag: "@smoke" },
+  async ({ request }) => {
+    for (const path of ["/contact-us", "/preview/contact-us"]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(await response.text(), path).toMatch(/<form[^>]*aria-label="Send us a message"/);
+    }
   },
 );
 

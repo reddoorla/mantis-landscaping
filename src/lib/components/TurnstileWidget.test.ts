@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/svelte";
+import { tick } from "svelte";
 import TurnstileWidget from "./TurnstileWidget.svelte";
 import type { TurnstileApi } from "$lib/turnstile";
 
@@ -90,6 +91,58 @@ describe("TurnstileWidget", () => {
 
     opts.callback?.("tok-123");
     expect(onToken).toHaveBeenCalledWith("tok-123");
+  });
+
+  describe("in a column narrower than Cloudflare's 300px widget", () => {
+    // jsdom lays nothing out, so the column's width is supplied.
+    let width = 0;
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const drawnAt = async (columnWidth: number) => {
+      width = columnWidth;
+      mockEnv.env.PUBLIC_TURNSTILE_SITE_KEY = "site-key";
+      const api = stubTurnstile();
+      const onToken = vi.fn();
+      render(TurnstileWidget, { onToken });
+      await vi.waitFor(() => expect(api.render).toHaveBeenCalledTimes(1));
+      return { api, onToken };
+    };
+    const resizeTo = async (columnWidth: number) => {
+      width = columnWidth;
+      window.dispatchEvent(new Event("resize"));
+      await tick();
+      await tick();
+    };
+
+    it.each([
+      [272, "compact"],
+      [299, "compact"],
+      [300, "normal"],
+      [342, "normal"],
+    ])("a %ipx column gets the %s widget", async (columnWidth, size) => {
+      const { api } = await drawnAt(columnWidth);
+      expect(api.render.mock.calls[0][1].size).toBe(size);
+    });
+
+    it("draws it again, and drops the old token, when a resize makes the other size right", async () => {
+      const { api, onToken } = await drawnAt(520);
+      await resizeTo(272);
+      expect(api.remove).toHaveBeenCalledWith("widget-1");
+      expect(onToken).toHaveBeenLastCalledWith("");
+      await vi.waitFor(() => expect(api.render).toHaveBeenCalledTimes(2));
+      expect(api.render.mock.calls[1][1].size).toBe("compact");
+    });
+
+    it("leaves a solved widget alone on any other resize", async () => {
+      const { api } = await drawnAt(700);
+      await resizeTo(350);
+      await resizeTo(800);
+      expect(api.render).toHaveBeenCalledTimes(1);
+      expect(api.remove).not.toHaveBeenCalled();
+    });
   });
 
   it("resets the token and removes the widget on unmount", async () => {

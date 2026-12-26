@@ -1,8 +1,6 @@
-// The page assemblies for this site — the SINGLE source of truth for both
-// consumers: scripts/seed/seed.mjs, which publishes them through the Prismic
-// Migration API, and src/routes/dev/match/[uid], the local matching surface.
-// Because both read from here, any fix made to pass a gate is a fix to what
-// ships.
+// The page assemblies scripts/seed/seed.mjs published through the Prismic
+// Migration API. What ships now is what Prismic holds; the matching harness
+// measures that at its real routes (matching/LEDGER.md, 2026-12-26).
 //
 // THE MIGRATION API DROPS SILENTLY. It validates against the slice models
 // registered in Prismic and discards every field the model does not declare —
@@ -10,7 +8,7 @@
 // run it before every seed.
 //
 // PURE by contract: no node:*, no fetch, no token, no side effects at import,
-// so Vite can bundle it into the dev route and node can import it into the seed.
+// so the seed and its tests can import it alike.
 //
 // Copy is the Blux site's, verbatim (matching/spec/capture/pages). The alt
 // text and meta descriptions are new (OD 62c); the client signs them off.
