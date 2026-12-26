@@ -22,7 +22,11 @@ export type TurnstileApi = {
   // internal failure) — hence the `!== undefined` guard before `remove` at the call site.
   render: (
     el: HTMLElement,
-    opts: { sitekey: string; callback?: (token: string) => void },
+    opts: {
+      sitekey: string;
+      size?: "normal" | "flexible" | "compact";
+      callback?: (token: string) => void;
+    },
   ) => string | undefined;
   remove: (widgetId: string) => void;
   reset: (widgetId?: string) => void;
