@@ -80,7 +80,7 @@ export function surfaceOf(source, file) {
     for (const m of source.matchAll(/interface\s+\w*Props\b[^{]*\{([\s\S]*?)\n\s*\}/g))
       for (const p of m[1].matchAll(/^\s*(?:\/\*[\s\S]*?\*\/\s*)?([a-zA-Z_$][\w$]*)\??\s*:/gm))
         names.add(p[1]);
-    for (const m of source.matchAll(/let\s*\{([^}]*)\}\s*(?::[^=]*)?=\s*\$props\(\)/g))
+    for (const m of source.matchAll(/(?:let|const)\s*\{([^}]*)\}\s*(?::[^=]*)?=\s*\$props\(\)/g))
       for (const p of m[1].matchAll(/(?:^|,)\s*([a-zA-Z_$][\w$]*)/g)) names.add(p[1]);
   } else {
     for (const m of source.matchAll(

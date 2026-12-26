@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 const b = await chromium.launch();
 try {
-  for (const [side, url] of [["ref", "https://mantislandscaping.com/"], ["cand", "http://localhost:5173/dev/match/home"]]) {
+  for (const [side, url] of [["ref", "https://mantislandscaping.com/"], ["cand", "http://localhost:5173/"]]) {
     for (const w of [1440, 834, 390]) {
       const p = await b.newPage({ viewport: { width: w, height: 900 } });
       await p.goto(url, { waitUntil: "networkidle", timeout: 60000 });
