@@ -630,6 +630,37 @@ describe("theme-colors", () => {
     expect(() => groundOf(shadow, { state: { hover: true } })).toThrow(/inset/);
   });
 
+  it("reads a translate or a scale on the axis it acts on (#67)", () => {
+    const skin = "relative border-white px-10 py-4 text-white hover:bg-white hover:text-dark";
+    const underline = `${skin} after:absolute after:left-0 after:h-0.5 after:w-full after:origin-left after:bg-current`;
+    const bullet = `${skin} before:absolute before:top-1/2 before:size-2 before:rounded-full before:bg-current`;
+    const states = [{}, { hover: true }];
+    const probe = (cls: string) =>
+      el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
+    // Known-good: Tailwind's grow-in underline below the label, and a bullet centred in the padding.
+    for (const cls of [
+      `${underline} after:-bottom-2 after:scale-x-0 after:transition-transform hover:after:scale-x-100`,
+      `${bullet} before:left-4 before:-translate-y-1/2`,
+    ]) {
+      expect(groundOf(probe(cls), { state: {} }), cls).toEqual(themeColour("dark"));
+      expect(groundOf(probe(cls), { state: { hover: true } }), cls).toEqual(themeColour("white"));
+    }
+    // Known-bad: the same boxes moved or grown on the axis that proves them, turned, or in 3D.
+    const bad: [string, RegExp][] = [
+      [`${underline} after:-bottom-2 after:scale-y-[40]`, /scale "/],
+      [`${underline} after:-bottom-2 after:scale-[40]`, /scale "/],
+      [`${underline} after:-bottom-2 after:-translate-y-8`, /translate "/],
+      [`${underline} after:-bottom-2 after:rotate-90`, /rotate "/],
+      [`${underline} after:-bottom-2 after:[transform:translateY(-2rem)]`, /transform "/],
+      [`${underline} after:-bottom-2 after:[scale:1_1_2]`, /scale "/],
+      [`${bullet} before:left-4 before:translate-x-8 before:-translate-y-1/2`, /translate "/],
+      // In the text's own column, and no side's length proves it clear.
+      [`${bullet} before:left-12`, /top inset.* cannot be read/],
+    ];
+    for (const [cls, why] of bad)
+      for (const state of states) expect(() => groundOf(probe(cls), { state }), cls).toThrow(why);
+  });
+
   it("refuses a positioned pseudo that is not plain, naming the property that defeats the proof (review round 9)", () => {
     // Known-bad. The review's six mutants on the CtaBanner's inverse skin, hovered over the white
     // label. Each paints white where the label is, and each names the property that makes its box
@@ -665,23 +696,6 @@ describe("theme-colors", () => {
       const p = el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
       expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(why);
       expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(`class="${cls}"`);
-    }
-    // Known-bad, named refusals (review round 9, major 2). A grow-in underline below the label and a
-    // centred bullet in the padding both paint clear of the text, and both are refused by name
-    // rather than measured: the transform that moves each is read, and the throw says so.
-    const named: [string, RegExp][] = [
-      [
-        "relative border-white text-white hover:bg-white hover:text-dark after:absolute after:-bottom-2 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform hover:after:scale-x-100",
-        /scale "/,
-      ],
-      [
-        "relative border-white text-white hover:bg-white hover:text-dark before:absolute before:left-4 before:top-1/2 before:-translate-y-1/2 before:size-2 before:rounded-full before:bg-current",
-        /translate "/,
-      ],
-    ];
-    for (const [cls, why] of named) {
-      const p = el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
-      expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(why);
     }
     // Known-bad, nits (review round 9). An inherited outline offset is read from the parent: a
     // ring whose parent sets -20rem reaches the label.

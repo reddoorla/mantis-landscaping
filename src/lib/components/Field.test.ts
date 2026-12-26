@@ -4,9 +4,11 @@ import Field from "./Field.svelte";
 import {
   cascadeWinner,
   colourOf,
+  computed,
   contrast,
   everyColour,
   groundOf,
+  type State,
 } from "../../test-utils/theme-colors";
 
 afterEach(() => cleanup());
@@ -76,16 +78,18 @@ describe("Field styling", () => {
     { type: "textarea", label: "B" },
   ] as const;
 
-  it("gives the input and the textarea the SAME classes", () => {
-    // Parity, not a value: a fix that lands on one control and not the other
-    // (the textarea losing its focus ring, say) is caught here whatever the
-    // class list happens to be.
-    const input = render(Field, { name: "a", label: "A" });
-    const inputClass = input.getByLabelText("A").getAttribute("class");
-    input.unmount();
-
-    const area = render(Field, { name: "b", label: "B", type: "textarea" });
-    expect(area.getByLabelText("B").getAttribute("class")).toBe(inputClass);
+  it.each(controls)("changes its edge when it takes focus ($type)", ({ type, label }) => {
+    // A textarea that lost its focus skin while the input kept one, say. Which
+    // property marks the focus is the designer's; that one does is the contract.
+    const { getByLabelText } = render(Field, { name: "a", label, type });
+    const control = getByLabelText(label);
+    // Rings and shadows are read by Tailwind's own variables: the preflight has a
+    // Firefox-only box-shadow rule for form controls, which the helper refuses.
+    const edge = (state: State) =>
+      ["border-color", "border-width", "--tw-ring-shadow", "--tw-shadow", "outline-width"].map(
+        (prop) => computed(control, prop, { ...state, forcedColors: false }),
+      );
+    expect(edge({ focus: true, focusVisible: true })).not.toEqual(edge({}));
   });
 
   it.each(controls)(
@@ -168,7 +172,7 @@ describe("Field autofocus", () => {
 
   it("applies to the textarea as well as the input", () => {
     // The two controls are a standing source of one-sided fixes in this
-    // component (see "gives the input and the textarea the SAME classes").
+    // component (see "Field styling").
     const { getByLabelText } = render(Field, {
       name: "msg",
       label: "Message",

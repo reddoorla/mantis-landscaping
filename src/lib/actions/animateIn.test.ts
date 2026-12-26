@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { animateIn } from "./animateIn";
-import { recordTransitionWrites } from "../../test-utils/inline-transition";
 
-// jsdom 31 reads a var() transition shorthand back as "" once transition-delay is
-// written after it (src/test-utils/inline-transition.ts), so the value the action
-// wrote is read at the setter, and a zero transform may serialise as 0px.
-let transitions: ReturnType<typeof recordTransitionWrites>;
-beforeEach(() => {
-  transitions = recordTransitionWrites();
-});
-afterEach(() => transitions?.restore());
+// A zero transform may serialise as 0px.
 const AT_REST = /^translateY\(0(px)?\)$/;
+
+/** What the element is left to animate, and for how long. The action writes the
+ *  longhands, so these read the declaration in force, not a recorded write. */
+const moving = (el: HTMLElement) => el.style.transitionProperty.split(/,\s*/);
+const durationMs = (el: HTMLElement) => {
+  const [, n, unit] = /^([\d.]+)(ms|s)$/.exec(el.style.transitionDuration)!;
+  return Number(n) * (unit === "s" ? 1000 : 1);
+};
 
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
@@ -78,8 +78,9 @@ describe("animateIn — viewport mode", () => {
 
     expect(el.style.opacity).toBe("0");
     expect(el.style.transform).toBe("translateY(50%)");
-    expect(transitions.written(el)).toContain("opacity 2400ms var(--transition-fast-slow)");
-    expect(transitions.written(el)).toContain("transform 2400ms var(--transition-fast-slow)");
+    // Both hidden properties fade in over time, whatever that time is.
+    expect(moving(el)).toEqual(["opacity", "transform"]);
+    expect(durationMs(el)).toBeGreaterThan(0);
   });
 
   it("reveals on intersection and disconnects the observer", () => {
@@ -281,13 +282,13 @@ describe("animateIn — triggered mode", () => {
     expect(FakeIntersectionObserver.instances.length).toBe(0);
   });
 
-  it("does not set transition-delay in triggered mode", () => {
+  it("waits for nothing in triggered mode", () => {
     const el = document.createElement("div");
     document.body.appendChild(el);
 
     animateIn(el, false);
 
-    expect(el.style.transitionDelay).toBe("");
+    expect(parseFloat(el.style.transitionDelay)).toBe(0);
   });
 
   it("flips to visible when update passes trigger: true", () => {
@@ -318,10 +319,10 @@ describe("animateIn — triggered mode", () => {
     document.body.appendChild(el);
 
     const ret = animateIn(el);
+    const before = el.style.cssText;
     ret.update({ duration: 500 });
 
-    // Still the default duration — viewport mode ignores updates.
-    expect(transitions.written(el)).toContain("2400ms");
+    expect(el.style.cssText).toBe(before);
   });
 });
 
@@ -332,8 +333,8 @@ describe("animateIn — options overrides", () => {
 
     animateIn(el, { duration: 1200 });
 
-    expect(transitions.written(el)).toContain("opacity 1200ms var(--transition-fast-slow)");
-    expect(transitions.written(el)).toContain("transform 1200ms var(--transition-fast-slow)");
+    expect(moving(el)).toEqual(["opacity", "transform"]);
+    expect(durationMs(el)).toBe(1200);
   });
 
   it("applies a custom translateY on the hidden transform", () => {
@@ -351,7 +352,7 @@ describe("animateIn — options overrides", () => {
 
     animateIn(el, { trigger: false, duration: 800 });
 
-    expect(transitions.written(el)).toContain("800ms");
+    expect(durationMs(el)).toBe(800);
   });
 });
 

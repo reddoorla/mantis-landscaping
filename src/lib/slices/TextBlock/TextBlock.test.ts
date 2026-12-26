@@ -40,10 +40,10 @@ describe("TextBlock slice", () => {
     });
     const view = within(container);
     expect(view.getByRole("heading", { level: 2 }).textContent).toBe("our Mission");
-    expect(view.getAllByRole("link").map((a) => a.textContent?.trim())).toEqual([
-      "Contact Us +",
-      "Join Newsletter +",
-    ]);
+    const href = (name: RegExp) => view.getByRole("link", { name }).getAttribute("href");
+    expect(href(/^Contact Us\b/)).toBe("/contact-us");
+    expect(href(/^Join Newsletter\b/)).toBe("/contact-us#newsletter");
+    expect(view.getAllByRole("link"), "the empty button draws no link").toHaveLength(2);
   });
 
   it("treats a background photo as decoration behind the copy", () => {

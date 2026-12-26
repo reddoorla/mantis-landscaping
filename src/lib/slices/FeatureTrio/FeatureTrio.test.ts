@@ -55,9 +55,10 @@ describe("FeatureTrio slice", () => {
         ),
       },
     });
-    const svgs = container.querySelectorAll("svg");
-    expect(svgs).toHaveLength(2);
-    for (const svg of svgs) expect(svg.getAttribute("aria-hidden")).toBe("true");
+    const items = within(container).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    for (const item of items)
+      expect(item.querySelectorAll('svg[aria-hidden="true"]'), item.textContent!).toHaveLength(1);
     expect(within(container).getByRole("heading", { level: 2 }).textContent).toBe("Values");
   });
 });
