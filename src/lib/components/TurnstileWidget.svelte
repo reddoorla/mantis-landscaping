@@ -16,9 +16,27 @@
   const turnstileSiteKey = env.PUBLIC_TURNSTILE_SITE_KEY?.trim();
   let turnstileEl = $state<HTMLDivElement>();
 
+  // Cloudflare's "normal" widget is a fixed 300px iframe, wider than the form
+  // column on a 320px phone (272px), where its right edge was cut off (#71).
+  // "flexible" is never under 300px either, so a narrower column gets
+  // "compact" (150x140). Watched, because a phone turned upright narrows the
+  // column under a widget already drawn; the size cannot change in place, so
+  // the effect below draws it again, only when this crosses 300.
+  const NORMAL_WIDTH = 300;
+  let compact = $state<boolean>();
   $effect(() => {
     const el = turnstileEl;
-    if (!turnstileSiteKey || !el || !active) return;
+    if (!el) return;
+    const measure = () => (compact = el.clientWidth < NORMAL_WIDTH);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
+
+  $effect(() => {
+    const el = turnstileEl;
+    if (!turnstileSiteKey || !el || !active || compact === undefined) return;
+    const size = compact ? "compact" : "normal";
     let widgetId: string | undefined;
     let cancelled = false;
     loadTurnstile()
@@ -27,6 +45,7 @@
         if (cancelled || !el.isConnected) return;
         widgetId = turnstile.render(el, {
           sitekey: turnstileSiteKey,
+          size,
           callback: (token: string) => onToken?.(token),
         });
       })
@@ -54,12 +73,16 @@
 
 {#if turnstileSiteKey}
   <!-- Mount point; the effect above renders the widget into it explicitly.
-       `min-h-[65px]` reserves the iframe's box BEFORE api.js resolves. Without
+       The min-height reserves the widget's box BEFORE api.js resolves. Without
        it the widget appears out of nothing at a moment nobody controls and
        shoves everything below it — on the contact form, the submit button —
-       down ~65px, which is a layout shift landing exactly where someone is
-       about to click. Scoped inside this `{#if}` on purpose: with no sitekey
-       (dev, tests, the a11y gates) the component still renders nothing at all,
-       so the reserved space costs only the environments that get a widget. -->
-  <div class="cf-turnstile min-h-[65px]" bind:this={turnstileEl}></div>
+       down, which is a layout shift landing exactly where someone is about to
+       click. The iframe is 65px tall (compact: 140px) and sits on a text line,
+       which adds 8.6px here: measured 73.6 and 148.6 with Cloudflare's own
+       script on 2026-12-26. Scoped inside this `{#if}` on purpose: with no
+       sitekey the component still renders nothing at all, so the reserved space
+       costs only the environments that get a widget. -->
+  <div class="@container">
+    <div class="cf-turnstile min-h-[74px] @max-[300px]:min-h-[149px]" bind:this={turnstileEl}></div>
+  </div>
 {/if}
