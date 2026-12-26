@@ -1,14 +1,7 @@
-// The page assemblies in src/lib/site-pages.js are the SINGLE source of truth
-// shared by two consumers: the local matching route (src/routes/dev/match/[uid])
-// and a Prismic Migration API script, which publishes them (start from the
-// starter's scripts/import/migrate.example.ts — no `reddoor-maint` command does
-// this; the seed is per-site work).
-//
-// Those two consumers do NOT validate the same way. The dev route hands the
-// object straight to the slice components, so any field a fixture sets is
-// simply there. The Migration API validates against the slice models registered
-// in Prismic and SILENTLY DROPS every field the model does not declare — no
-// error, no warning, a 200. A page can gate green locally and publish wrong.
+// scripts/seed/seed.mjs publishes the page assemblies in src/lib/site-pages.js
+// through the Prismic Migration API. That API validates against the slice models
+// registered in Prismic and SILENTLY DROPS every field the model does not
+// declare — no error, no warning, a 200.
 //
 // This test is the mechanical check. It fails the moment a fixture carries a
 // field its slice model does not declare — before the seed runs, not after the

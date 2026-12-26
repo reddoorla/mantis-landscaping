@@ -44,7 +44,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`Modal.svelte`](../src/lib/components/Modal.svelte) | `open`, `onclose`, `label`, `labelledby`, `children` | 15 | Accessible name for the dialog |
 | [`Nav.svelte`](../src/lib/components/Nav.svelte) | `navLinks`, `items`, `logo` | 18 | Optional per-route override of the `$lib/site-config.json` nav (no route in the bare template supplies this) |
 | [`PreNavTransition.svelte`](../src/lib/components/PreNavTransition.svelte) | `duration`, `holdDuration` | 10 | ms the overlay fades in before the deferred navigation is issued |
-| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | — | — |  |
+| [`PrismicPreview.svelte`](../src/lib/components/PrismicPreview.svelte) | `repositoryName`, `routePrefix`, `routePrefixName` | — |  |
 | [`RichTextBody.svelte`](../src/lib/components/RichTextBody.svelte) | `field` | 4 |  |
 | [`RichTextHeading.svelte`](../src/lib/components/RichTextHeading.svelte) | `node`, `children` | — |  |
 | [`ScaleTextToContainer.svelte`](../src/lib/components/ScaleTextToContainer.svelte) | `children` | — |  |
@@ -52,7 +52,7 @@ source. It is the fastest way to recognise what a thing does.
 | [`Seo.svelte`](../src/lib/components/Seo.svelte) | `title`, `description`, `image`, `imageAlt`, `url`, `type`, `siteName`, `locale`, `noindex`, `jsonLd` | 14 | The page title — used verbatim for <title> and og/twitter:title |
 | [`SiteLink.svelte`](../src/lib/components/SiteLink.svelte) | `field`, `as`, `children` | 5 |  |
 | [`SkeletonLoader.svelte`](../src/lib/components/SkeletonLoader.svelte) | `lines`, `circle`, `height`, `width` | — |  |
-| [`Slider.svelte`](../src/lib/components/Slider.svelte) | `itemCount`, `label`, `children`, `cardsPerView`, `gap`, `mobileGap`, `mode`, `loop`, `autoplay`, `showDots`, `showArrows`, `arrowPlacement`, `dotPlacement`, `fill`, `transitionClass`, `navigationClass`, `arrowClass`, `pauseClass`, `dotClass`, `activeDotClass` | 34 | Accessible name for the carousel region — say what's inside ("Customer testimonials"), not "Slider" |
+| [`Slider.svelte`](../src/lib/components/Slider.svelte) | `itemCount`, `label`, `children`, `cardsPerView`, `gap`, `mobileGap`, `mode`, `loop`, `autoplay`, `showDots`, `showArrows`, `arrowPlacement`, `dotPlacement`, `fill`, `transitionClass`, `navigationClass`, `arrowClass`, `pauseClass`, `dotClass`, `activeDotClass` | 35 | Accessible name for the carousel region — say what's inside ("Customer testimonials"), not "Slider" |
 | [`SplitHero.svelte`](../src/lib/components/SplitHero.svelte) | `image`, `kicker`, `heading`, `body`, `ctaLabel`, `ctaLink`, `tone`, `sliceType`, `variation` | — |  |
 | [`TransitionOverlay.svelte`](../src/lib/components/TransitionOverlay.svelte) | `visibleDuration`, `fadeInDuration`, `fadeOutDuration`, `so` | 9 | ms the cover holds once the incoming route has arrived |
 | [`TurnstileWidget.svelte`](../src/lib/components/TurnstileWidget.svelte) | — | 9 |  |
@@ -65,14 +65,14 @@ source. It is the fastest way to recognise what a thing does.
 | [`prismicio.ts`](../src/lib/prismicio.ts) | `repositoryName`, `isPlaceholderRepo`, `linkResolver`, `createClient` | 5 |  |
 | [`policy.ts`](../src/lib/privacy/policy.ts) | `PRIVACY_POLICY_DRAFT`, `PRIVACY_PATH`, `formatEffectiveDate` | 2 |  |
 | [`services.ts`](../src/lib/privacy/services.ts) | `SERVICE_HOSTS`, `maskComments`, `startsAnalytics`, `CSP_FALLBACK`, `cspAdmits`, `deriveBuildServices`, `withRuntime` | 26 |  |
-| [`redirects.ts`](../src/lib/redirects.ts) | `PERMANENT_REDIRECTS`, `redirectFor`, `isPreviewCopyOfHome` | 5 |  |
+| [`redirects.ts`](../src/lib/redirects.ts) | `PERMANENT_REDIRECTS`, `decodedPath`, `redirectFor`, `isPreviewCopyOfHome` | 6 |  |
 | [`routes.ts`](../src/lib/routes.ts) | `CONTACT_UID`, `ROUTED_ELSEWHERE` | — |  |
-| [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 28 | Site-wide SEO configuration + helpers |
+| [`seo.ts`](../src/lib/seo.ts) | `SITE_NAME`, `SITE_LOCALE`, `DEFAULT_DESCRIPTION`, `DEFAULT_OG_IMAGE`, `OG_IMAGE_WIDTH`, `OG_IMAGE_HEIGHT`, `NOINDEX_PREFIXES`, `isNoindexPath`, `isNoindexPage`, `NOINDEX_ENFORCED`, `composeTitle`, `jsonLdScript`, `PRERENDER_PLACEHOLDER_ORIGIN`, `siteOrigin`, `canonicalUrl`, `resolveOgImage`, `organizationJsonLd` | 29 | Site-wide SEO configuration + helpers |
 | [`page-url.ts`](../src/lib/server/page-url.ts) | `pageUrl` | 2 |  |
 | [`reply-copy.ts`](../src/lib/server/reply-copy.ts) | `replyCopyFor` | — |  |
 | [`site-config.ts`](../src/lib/site-config.ts) | `loadSiteConfig`, `footerColumns` | 7 | Site chrome (navigation + footer) from a checked-in JSON stub |
 | [`site-link.ts`](../src/lib/site-link.ts) | `siteHref` | — |  |
-| [`site-pages.js`](../src/lib/site-pages.js) | `lang`, `ALT`, `documents` | 6 | The page assemblies for this site — the SINGLE source of truth for both consumers: scripts/seed/seed.mjs, which publishes them through the Prismic Migration API, and src/routes/dev/match/[uid], the local matching surface |
+| [`site-pages.js`](../src/lib/site-pages.js) | `lang`, `ALT`, `documents` | 6 | The page assemblies scripts/seed/seed.mjs published through the Prismic Migration API |
 | [`slice-context.ts`](../src/lib/slice-context.ts) | — | — |  |
 | [`viewport.svelte.ts`](../src/lib/stores/viewport.svelte.ts) | `viewport` | — |  |
 | [`transitions.ts`](../src/lib/transitions.ts) | `prefersReducedMotion`, `reducedMotion`, `fade`, `fly`, `slide` | 10 |  |
@@ -85,4 +85,4 @@ source. It is the fastest way to recognise what a thing does.
 | [`richTextHeadings.ts`](../src/lib/utils/richTextHeadings.ts) | `RT_HEADING_CTX`, `defaultLevel`, `buildHeadingLevelMap` | 9 | Editors author arbitrary heading levels inside Prismic rich-text bodies (heading1–6 are all enabled in the slice models) |
 | [`vimeo.ts`](../src/lib/utils/vimeo.ts) | `checkVimeoVideo` | 5 | True when the Vimeo video exists and is embeddable (oEmbed responds 200) |
 
-64 modules, 431 tests behind them.
+64 modules, 434 tests behind them.

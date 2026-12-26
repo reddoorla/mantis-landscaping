@@ -2,6 +2,7 @@
 // PER-SITE: `/new-site` sets SITE_NAME, SITE_LOCALE and DEFAULT_OG_IMAGE (and
 // sites with a social presence fill in organizationJsonLd in the layout).
 
+import { decodedPath } from "$lib/redirects";
 import { imgix, isPrismicImageUrl } from "$lib/utils/image";
 
 export const SITE_NAME = "Mantis Landscaping";
@@ -44,9 +45,11 @@ export const NOINDEX_PREFIXES = ["/dev/", "/slice-simulator", "/preview/"];
 /** Whether a pathname falls under NOINDEX_PREFIXES. The trailing slash on
  *  "/dev/" is load-bearing: "/development" is a content route. The bare
  *  "/preview" is not here: hooks.server.ts redirects it to "/", and a page a
- *  crawler is sent away from needs no second signal. */
+ *  crawler is sent away from needs no second signal. Decoded first, because
+ *  `/%70review/projects` is served as `/preview/projects`. */
 export function isNoindexPath(pathname: string): boolean {
-  return NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
+  const path = decodedPath(pathname);
+  return NOINDEX_PREFIXES.some((p) => path.startsWith(p));
 }
 
 /** A path `isNoindexPath` marks, or a page whose load returns
@@ -108,7 +111,8 @@ export function siteOrigin(
 /**
  * Canonical URL for a page: the production origin + path with the optional
  * `/preview` route segment removed and the query string / hash dropped (so
- * `?utm_*`-tagged and previewed URLs both canonicalize to the real page).
+ * `?utm_*`-tagged and previewed URLs both canonicalize to the real page), and
+ * needless percent-encoding undone (`/contact%2Dus` is `/contact-us`).
  * The origin is {@link siteOrigin}'s.
  */
 export function canonicalUrl(
@@ -116,13 +120,16 @@ export function canonicalUrl(
   buildOrigin: string | null = BUILD_ORIGIN,
 ): string {
   const u = typeof url === "string" ? new URL(url) : url;
-  let path = u.pathname;
+  let path = decodedPath(u.pathname);
   if (path === "/preview" || path === "/preview/") {
     path = "/";
   } else if (path.startsWith("/preview/")) {
     path = path.slice("/preview".length);
   }
-  return `${siteOrigin(u, buildOrigin)}${path}`;
+  // Through the URL parser, so a character a URL must encode is encoded again.
+  const canonical = new URL(siteOrigin(u, buildOrigin));
+  canonical.pathname = path;
+  return `${canonical.origin}${canonical.pathname}`;
 }
 
 export interface ResolvedOgImage {
