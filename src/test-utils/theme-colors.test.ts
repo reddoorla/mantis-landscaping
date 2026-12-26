@@ -681,6 +681,12 @@ describe("theme-colors", () => {
       ],
       // A unit no translate takes: the browser drops the declaration and the -2rem below it wins.
       [`${underline} after:-bottom-2 after:-translate-y-8 after:[translate:0_0deg]`, /translate "/],
+      [`${underline} after:-bottom-2 after:-translate-y-8 after:[translate:5_0]`, /translate "/],
+      [
+        `${underline} after:-bottom-2 after:-translate-y-8 after:[translate:0_calc(0)]`,
+        /translate "/,
+      ],
+      [`${underline} after:-bottom-2 after:scale-y-[40] after:[scale:1px_1]`, /scale "/],
       // In the text's own column, and no side's length proves it clear.
       [`${bullet} before:left-12`, /top inset.* cannot be read/],
     ];

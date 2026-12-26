@@ -1628,11 +1628,12 @@ const LENGTH = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?([a-z]+|%)?$/i;
 
 /** A length word: a number with a unit, or a math function. */
 const isLength = (w: string) => LENGTH.test(w) || /^(calc|min|max|clamp)\(/i.test(w);
-/** A length word in units CSS takes as a translate or a scale. An unknown one (`0deg`) makes a
- *  browser drop the whole declaration, so another rule decides. */
-const plainLength = (w: string) =>
-  isLength(w) &&
-  [...w.matchAll(/\d([a-z%]+)/gi)].every(([, unit]) => /^(px|rem|em|%)$/i.test(unit));
+/** A word CSS takes there. Any other (`0deg`, a bare `5`) makes a browser drop the whole
+ *  declaration, so another rule decides. Tailwind's `translate-y-0` is a calc() with a length in it. */
+const TAKES = {
+  translate: /^([-+]?0|[-+]?(\d+\.?\d*|\.\d+)(px|rem|em|%)|calc\(.*\d(px|rem|em|%).*\))$/i,
+  scale: /^[-+]?(\d+\.?\d*|\.\d+)%?$/,
+};
 /** A zero length, or a math function whose every number is zero. */
 const isZeroLength = (w: string) =>
   isLength(w) && [...w.matchAll(/\d*\.?\d+/g)].every(([n]) => Number(n) === 0);
@@ -2001,7 +2002,7 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
   // `translate` and `scale` act on each axis alone, so an axis one leaves alone (a translate of 0,
   // a scale of 1) keeps its proof below. A third value is depth, which is not read.
   const moved: { block?: string; inline?: string } = {};
-  for (const prop of ["translate", "scale"]) {
+  for (const prop of ["translate", "scale"] as const) {
     const w = val([prop]);
     if (!w || UNSET.test(w.value)) continue;
     const why = `${prop} "${w.value}" moves or scales the box`;
@@ -2009,7 +2010,8 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
     // `inherit` is the element's own value, and a variable set nowhere leaves no word: neither says
     // what an axis gets, so neither is read as leaving it alone.
     const written = topWords(winnerOf(n, [prop], state, box)!.value).length;
-    if (words.length > 2 || words.length < written || !words.every(plainLength)) return why;
+    if (words.length > 2 || words.length < written || !words.every((v) => TAKES[prop].test(v)))
+      return why;
     const [x, y = prop === "scale" ? x : "0"] = words;
     const still = (v: string) =>
       prop === "scale" ? /^(1(\.0+)?|100(\.0+)?%)$/.test(v) : isZeroLength(v);

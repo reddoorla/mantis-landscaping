@@ -90,17 +90,29 @@ describe("Field styling", () => {
       const at = { ...state, forcedColors: false };
       const colour = (prop: string) =>
         readColour(computed(control, prop, at) ?? "currentcolor", control, at);
-      // Nothing a visitor sees: no width, or the page's own colour.
-      const line = (width: string | undefined, ink: Rgba) =>
-        width === undefined || contrast(ink, page) < 1.1 ? "none" : { width, ink };
-      const shown = (value: string | undefined) => (value === "0 0 #0000" ? undefined : value);
-      const ring = shown(computed(control, "--tw-ring-shadow", at));
+      // Nothing a visitor sees: no size (`0px`, `0 0 #0000`), or the page's own colour.
+      const line = (size: string | undefined, ink: Rgba) => {
+        const lengths = (size ?? "").replace(/var\((?:[^()]|\([^()]*\))*\)|#\w+/g, "");
+        return !/[1-9]/.test(lengths) || contrast(ink, page) < 1.1 ? "none" : { size, ink };
+      };
       // A ring and a shadow are read by Tailwind's own variables: the preflight has a
       // Firefox-only box-shadow rule for form controls, which the helper refuses.
+      const ring = computed(control, "--tw-ring-shadow", at);
+      const shadow = computed(control, "--tw-shadow", at);
+      const shadowInk = /var\(--tw-shadow-color,\s*((?:[^()]|\([^()]*\))+)\)/.exec(
+        shadow ?? "",
+      )?.[1];
       return {
         border: line(computed(control, "border-width", at), colour("border-color")),
-        ring: line(/calc\(0px/.test(ring ?? "") ? undefined : ring, colour("--tw-ring-color")),
-        shadow: shown(computed(control, "--tw-shadow", at)),
+        ring: line(ring, colour("--tw-ring-color")),
+        shadow: line(
+          shadow,
+          readColour(
+            computed(control, "--tw-shadow-color", at) ?? shadowInk ?? "transparent",
+            control,
+            at,
+          ),
+        ),
         outline:
           (computed(control, "outline-style", at) ?? "none") === "none"
             ? "none"
