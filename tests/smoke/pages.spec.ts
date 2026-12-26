@@ -75,12 +75,21 @@ for (const route of smokeRoutes) {
   );
 }
 
-test("every project linked from /projects answers 200", { tag: "@smoke" }, async ({ page }) => {
-  for (const path of await listedProjects(page)) {
-    const response = await page.request.get(path);
-    expect(response.status(), `HTTP status for ${path}`).toBe(200);
-  }
-});
+test(
+  "every project linked from /projects loads with no console errors",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const paths = await listedProjects(page);
+    const errors = attachConsoleWatcher(page);
+    for (const path of paths) {
+      const response = await page.goto(path, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), `HTTP status for ${path}`).toBe(200);
+      await expect(page.locator("footer"), `footer on ${path}`).toBeVisible();
+      await hydrated(page);
+      expect(errors, `console errors on ${path}`).toEqual([]);
+    }
+  },
+);
 
 test("404 page renders the custom error component", { tag: "@smoke" }, async ({ page }) => {
   // The browser logs a top-level "Failed to load resource: 404" for the page

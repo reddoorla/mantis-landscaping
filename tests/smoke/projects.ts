@@ -4,7 +4,7 @@
 // down with it, and a named route would turn every PR red (#23).
 // /projects/edible-gardens is the one name the code itself holds
 // (src/lib/redirects.ts), so tests may name it.
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 export async function listedProjects(page: Page): Promise<string[]> {
   const response = await page.goto("/projects", { waitUntil: "domcontentloaded" });
@@ -13,5 +13,10 @@ export async function listedProjects(page: Page): Promise<string[]> {
     .locator('[data-slice-type="project_list"] a')
     .evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
   expect(hrefs.length, "projects linked from /projects").toBeGreaterThan(0);
-  return [...new Set(hrefs)];
+  const paths = [...new Set(hrefs)];
+  // The caller visits each of them inside one test, so its limit grows with the
+  // projects an editor publishes.
+  const info = test.info();
+  info.setTimeout(info.timeout * (1 + paths.length));
+  return paths;
 }
