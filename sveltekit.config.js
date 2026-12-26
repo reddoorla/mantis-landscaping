@@ -96,6 +96,9 @@ const config = {
     warningFilter: (warning) => warning.code !== "element_invalid_self_closing_tag",
   },
   adapter: adapter(),
+  // Inlines the site's CSS (about 9 KB compressed) in every page. Measured against
+  // 0 on 2026-12-26 (#131), home page, 390 wide, slow 4G, 4x CPU, median of 7: first
+  // paint 332 ms against 648, LCP 1724 against 1672, and a repeat view the same.
   inlineStyleThreshold: 50_000,
   // Until a clone is wired to a real Prismic repo, every Prismic-backed
   // route returns 404 during prerender. Tolerate that on the placeholder
