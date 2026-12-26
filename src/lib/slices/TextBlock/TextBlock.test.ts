@@ -43,7 +43,10 @@ describe("TextBlock slice", () => {
     const href = (name: RegExp) => view.getByRole("link", { name }).getAttribute("href");
     expect(href(/^Contact Us\b/)).toBe("/contact-us");
     expect(href(/^Join Newsletter\b/)).toBe("/contact-us#newsletter");
-    expect(view.getAllByRole("link"), "the empty button draws no link").toHaveLength(2);
+    for (const link of view.getAllByRole("link")) {
+      expect(link.textContent, "the empty button draws no link").toMatch(/\w/);
+      expect(link.getAttribute("href")).toBeTruthy();
+    }
   });
 
   it("treats a background photo as decoration behind the copy", () => {

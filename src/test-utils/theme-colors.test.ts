@@ -654,6 +654,19 @@ describe("theme-colors", () => {
       [`${underline} after:-bottom-2 after:[transform:translateY(-2rem)]`, /transform "/],
       [`${underline} after:-bottom-2 after:[scale:1_1_2]`, /scale "/],
       [`${bullet} before:left-4 before:translate-x-8 before:-translate-y-1/2`, /translate "/],
+      // A custom property set on the pseudo itself, and a value taken from the parent (review of #140).
+      [
+        `${underline} after:-bottom-2 after:[--lift:-2rem] after:translate-y-(--lift)`,
+        /translate "/,
+      ],
+      [
+        `${underline} after:-bottom-2 after:[--m:0_-2rem] after:[translate:var(--m)]`,
+        /translate "/,
+      ],
+      [`${underline} after:-bottom-2 -translate-y-8 after:[translate:inherit]`, /translate "/],
+      [`${underline} after:-bottom-2 after:[--grow:40] after:scale-y-(--grow)`, /scale "/],
+      [`${underline} after:-bottom-2 after:translate-y-(--nowhere)`, /translate "/],
+      [`${underline} after:[--b:2rem] after:bottom-[calc(-0.5rem+var(--b,0px))]`, /::after/],
       // In the text's own column, and no side's length proves it clear.
       [`${bullet} before:left-12`, /top inset.* cannot be read/],
     ];
@@ -886,6 +899,19 @@ describe("theme-colors", () => {
       ]),
     ).toHaveLength(4);
     expect((await audit(["not-a-class", "<div", "{x}"])).rules).toBe(0);
+  });
+
+  it("reads the site's own white and black, not the CSS keywords", () => {
+    // A keyword read first would hide a changed --color-white.
+    const root = document.documentElement;
+    for (const name of ["white", "black"]) {
+      root.style.setProperty(`--color-${name}`, "#808080");
+      try {
+        expect(themeColour(name), name).toEqual({ r: 128, g: 128, b: 128, a: 1 });
+      } finally {
+        root.style.removeProperty(`--color-${name}`);
+      }
+    }
   });
 
   it("throws on a colour it cannot read rather than skipping it", () => {

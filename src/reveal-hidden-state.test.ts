@@ -39,6 +39,13 @@ describe("the scroll reveal's first-paint hidden state", () => {
     const hydrated = document.createElement("div");
     animateIn(hydrated, false);
     expect([hydrated.style.opacity, hydrated.style.transform]).toEqual(fromCss);
+
+    // Its curve is a theme variable, and one app.css does not set would drop the whole transition.
+    for (const [, name] of hydrated.style.cssText.matchAll(/var\((--[\w-]+)/g)) {
+      // A class that uses it, because Tailwind emits only the variables something uses.
+      document.body.innerHTML = `<i class="ease-(${name})">x</i>`;
+      expect(computed(document.querySelector("i")!, name), name).toBeTruthy();
+    }
   });
 
   it("leaves it visible for a visitor who asks for reduced motion", () => {

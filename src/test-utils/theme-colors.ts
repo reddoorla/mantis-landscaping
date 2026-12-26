@@ -1285,6 +1285,9 @@ function varOf(
     const own = winner(el, name, state, box ? { box } : {})?.value;
     return own !== undefined && own !== "inherit" ? own : initials.get(name);
   }
+  // A pseudo-element inherits from its element, so its own value comes first.
+  const own = box && winner(el, name, state, { box })?.value;
+  if (own !== undefined && own !== "inherit") return own;
   for (let n: Element | null = el; n; n = n.parentElement) {
     const v = winner(n, name, state)?.value;
     if (v !== undefined && v !== "inherit") return v;
@@ -1426,8 +1429,10 @@ function parseColour(raw: string, el: Element | null, state: State): Rgba {
 /** A theme token (`gold-deep`), a Tailwind palette name, or any CSS colour
  *  this file reads. */
 export function themeColour(tokenOrColour: string): Rgba {
+  // The token first: the site sets its own --color-white and --color-black.
   const v =
-    /^[a-z][\w-]*$/i.test(tokenOrColour) && !NAMED[tokenOrColour]
+    /^[a-z][\w-]*$/i.test(tokenOrColour) &&
+    (!NAMED[tokenOrColour] || sourceVars.has(`--color-${tokenOrColour}`))
       ? `var(--color-${tokenOrColour})`
       : tokenOrColour;
   return parseColour(v, document.documentElement, {});
@@ -1991,7 +1996,10 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
     if (!w || UNSET.test(w.value)) continue;
     const why = `${prop} "${w.value}" moves or scales the box`;
     const words = topWords(w.value);
-    if (words.length > 2) return why;
+    // `inherit` is the element's own value, and a variable set nowhere leaves no word: neither says
+    // what an axis gets, so neither is read as leaving it alone.
+    const written = topWords(winnerOf(n, [prop], state, box)!.value).length;
+    if (words.length > 2 || words.length < written || !words.every(isLength)) return why;
     const [x, y = prop === "scale" ? x : "0"] = words;
     const still = (v: string) =>
       prop === "scale" ? /^(1(\.0+)?|100(\.0+)?%)$/.test(v) : isZeroLength(v);

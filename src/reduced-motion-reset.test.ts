@@ -18,9 +18,8 @@ describe("the reduced-motion reset", () => {
   // Zeroing durations but not delays leaves "nothing happens, then it pops" —
   // worse than the motion it replaced. A staggered reveal waits out its full
   // cascade and then snaps in.
-  it("ends an element's own transition and animation at once, delays included", () => {
-    document.body.innerHTML =
-      '<div data-probe class="transition duration-700 delay-500 [animation-duration:2s] [animation-delay:1s]">x</div>';
+  it.each(["div", "button"])("ends a %s's transition and animation at once, delays too", (tag) => {
+    document.body.innerHTML = `<${tag} data-probe class="transition duration-700 delay-500 [animation-duration:2s] [animation-delay:1s]">x</${tag}>`;
     const el = document.querySelector<HTMLElement>("[data-probe]")!;
     const time = (kind: string, part: string, reducedMotion: boolean) =>
       longestMs(cascadeWinner(el, [`${kind}-${part}`], { reducedMotion })!.value);

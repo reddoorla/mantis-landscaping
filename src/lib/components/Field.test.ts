@@ -8,6 +8,8 @@ import {
   contrast,
   everyColour,
   groundOf,
+  readColour,
+  type Rgba,
   type State,
 } from "../../test-utils/theme-colors";
 
@@ -83,12 +85,24 @@ describe("Field styling", () => {
     // property marks the focus is the designer's; that one does is the contract.
     const { getByLabelText } = render(Field, { name: "a", label, type });
     const control = getByLabelText(label);
-    // Rings and shadows are read by Tailwind's own variables: the preflight has a
-    // Firefox-only box-shadow rule for form controls, which the helper refuses.
-    const edge = (state: State) =>
-      ["border-color", "border-width", "--tw-ring-shadow", "--tw-shadow", "outline-width"].map(
-        (prop) => computed(control, prop, { ...state, forcedColors: false }),
-      );
+    const edge = (state: State) => {
+      const at = { ...state, forcedColors: false };
+      const colour = (prop: string) =>
+        readColour(computed(control, prop, at) ?? "currentcolor", control, at);
+      const line = (width: string | undefined, ink: Rgba) =>
+        // `0 0 #0000` is Tailwind's empty ring.
+        width === undefined || width === "0 0 #0000" || ink.a === 0 ? "none" : { width, ink };
+      // A ring is read by Tailwind's own variables: the preflight has a Firefox-only
+      // box-shadow rule for form controls, which the helper refuses.
+      return {
+        border: line(computed(control, "border-width", at), colour("border-color")),
+        ring: line(computed(control, "--tw-ring-shadow", at), colour("--tw-ring-color")),
+        outline:
+          (computed(control, "outline-style", at) ?? "none") === "none"
+            ? "none"
+            : line(computed(control, "outline-width", at), colour("outline-color")),
+      };
+    };
     expect(edge({ focus: true, focusVisible: true })).not.toEqual(edge({}));
   });
 

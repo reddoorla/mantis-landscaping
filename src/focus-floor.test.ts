@@ -14,6 +14,8 @@ import {
 // floor. It is measured through the compiled stylesheet's cascade, so its width,
 // offset and colours are free to change while it stays visible.
 
+const STYLE = /(?<!\S)(solid|double|dashed|dotted)(?!\S)/;
+const LENGTH = /(?<!\S)([\d.]+)(px|rem)(?!\S)/;
 const focused = { focusVisible: true, forcedColors: false };
 
 const ELEMENTS: [string, string][] = [
@@ -38,9 +40,10 @@ afterEach(() => {
 describe("the keyboard-focus floor", () => {
   it.each(ELEMENTS)("gives %s a visible outline on :focus-visible", (_, html) => {
     const el = probe(html);
-    expect(outlineStyle(el)?.value, "outline style").toMatch(/\b(solid|double|dashed|dotted)\b/);
+    expect(outlineStyle(el)?.value, "outline style").toMatch(STYLE);
     // At least 2px: the UA's own hairline is what the floor replaces.
-    const width = Number(/([\d.]+)px/.exec(outlineWidth(el)!.value)?.[1]);
+    const [, n, unit] = LENGTH.exec(outlineWidth(el)!.value)!;
+    const width = Number(n) * (unit === "rem" ? 16 : 1);
     expect(width, "outline width").toBeGreaterThanOrEqual(2);
   });
 
@@ -49,7 +52,8 @@ describe("the keyboard-focus floor", () => {
     (ground) => {
       const el = probe(ELEMENTS[0][1], ground);
       const w = cascadeWinner(el, ["outline", "outline-color"], focused)!;
-      const colour = readColour(/(var\(.*\)|#\w+)$/.exec(w.value)![1], el, focused);
+      // The shorthand without its style and width is its colour, however it is written.
+      const colour = readColour(w.value.replace(STYLE, "").replace(LENGTH, "").trim(), el, focused);
       expect(contrast(colour, groundOf(el.parentElement!))).toBeGreaterThanOrEqual(3);
     },
   );
