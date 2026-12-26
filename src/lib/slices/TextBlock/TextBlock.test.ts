@@ -34,16 +34,16 @@ describe("TextBlock slice", () => {
             button_label: "Join Newsletter",
             button_link: { link_type: "Web", url: "/contact-us#newsletter" },
           },
-          { button_label: "", button_link: { link_type: "Any" } },
+          { button_label: "", button_link: { link_type: "Web", url: "/projects" } },
         ]),
       },
     });
     const view = within(container);
     expect(view.getByRole("heading", { level: 2 }).textContent).toBe("our Mission");
-    expect(view.getAllByRole("link").map((a) => a.textContent?.trim())).toEqual([
-      "Contact Us +",
-      "Join Newsletter +",
-    ]);
+    const href = (name: RegExp) => view.getByRole("link", { name }).getAttribute("href");
+    expect(href(/^Contact Us\b/)).toBe("/contact-us");
+    expect(href(/^Join Newsletter\b/)).toBe("/contact-us#newsletter");
+    expect(container.querySelector('[href="/projects"]'), "a button with no label").toBeNull();
   });
 
   it("treats a background photo as decoration behind the copy", () => {

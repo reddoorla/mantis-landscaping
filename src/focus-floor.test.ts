@@ -1,39 +1,73 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { afterEach, describe, it, expect } from "vitest";
+import {
+  cascadeWinner,
+  colourOf,
+  contrast,
+  groundOf,
+  readColour,
+  themeColour,
+} from "./test-utils/theme-colors";
 
-// Focus styling in this template is opt-in per component: the buttons on the
-// fixtures page carry their own rings and everything else falls back to the
-// UA's 1px hairline, which is invisible on a dark nav or over a photo hero
-// (WCAG 2.4.7). There was no floor at all — `grep -a "focus-visible" src/app.css`
-// returned nothing. This asserts the floor exists, since a CSS cascade rule is
-// not reachable from jsdom, which resolves no stylesheets.
-// Resolved from the project root, not `import.meta.url`: under the jsdom
-// environment vite serves this module over http, so `new URL(..., import.meta.url)`
-// is not a file: URL and readFileSync rejects it.
-const css = readFileSync(resolve(process.cwd(), "src/app.css"), "utf-8");
+// Focus styling in this template is opt-in per component, and everything else
+// would fall back to the UA's 1px hairline, which is invisible on a dark nav or
+// over a photo hero (WCAG 2.4.7). app.css gives every interactive element a
+// floor. It is measured through the compiled stylesheet's cascade, so its width,
+// offset and colours are free to change while it stays visible.
 
-const FLOOR_SELECTOR = ':where(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible';
+const STYLE = /(?<!\S)(solid|double|dashed|dotted)(?!\S)/;
+const LENGTH = /(?<!\S)([\d.]+)(px|rem)(?!\S)/;
+const focused = { focusVisible: true, forcedColors: false };
+
+const ELEMENTS: [string, string][] = [
+  ["a link", '<a data-probe href="/x">x</a>'],
+  ["a button", "<button data-probe>x</button>"],
+  ["a summary", "<details><summary data-probe>x</summary></details>"],
+  ["a tab stop", '<div data-probe tabindex="0">x</div>'],
+];
+
+function probe(html: string, ground = "bg-white") {
+  document.body.innerHTML = `<div class="${ground}">${html}</div>`;
+  return document.querySelector("[data-probe]")!;
+}
+
+const outlineStyle = (el: Element) => cascadeWinner(el, ["outline", "outline-style"], focused);
+const outlineWidth = (el: Element) => cascadeWinner(el, ["outline", "outline-width"], focused);
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
 
 describe("the keyboard-focus floor", () => {
-  it("gives every interactive element a visible outline on :focus-visible", () => {
-    // Located by string, then sliced to the closing brace. A regex for the
-    // selector is a trap here: `[^)]*` stops at the nested `)` inside
-    // `:not([tabindex="-1"])`, so it matches nothing however good the CSS is —
-    // which is exactly how a check that can only ever fail gets written.
-    const at = css.indexOf(FLOOR_SELECTOR);
-    expect(at, "no :focus-visible floor rule in app.css").toBeGreaterThan(-1);
-    const rule = css.slice(at, css.indexOf("}", at) + 1);
-    expect(rule).toMatch(/outline:\s*2px solid/);
+  it.each(ELEMENTS)("gives %s a visible outline on :focus-visible", (_, html) => {
+    const el = probe(html);
+    expect(outlineStyle(el)?.value, "outline style").toMatch(STYLE);
+    // At least 2px: the UA's own hairline is what the floor replaces.
+    const value = outlineWidth(el)!.value;
+    const [, n, unit] = LENGTH.exec(value) ?? [];
+    expect(n, `a width in px or rem in "${value}"`).toBeDefined();
+    const width = Number(n) * (unit === "rem" ? 16 : 1);
+    expect(width, "outline width").toBeGreaterThanOrEqual(2);
   });
 
-  // `:where()` contributes ZERO specificity, so the floor weighs one
-  // pseudo-class and every authored `focus-visible:ring-*` still wins twice
-  // over — higher specificity AND a later cascade layer. Written as a bare
-  // selector it would outrank the utilities it is meant to sit under.
-  it("is written with :where() so authored rings still win", () => {
-    expect(css).toContain(
-      ':where(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible',
+  it.each(["bg-white", "bg-light", "bg-dark", "bg-moss", "bg-gold-deep"])(
+    "the outline clears 3:1 on %s",
+    (ground) => {
+      for (const [name, html] of ELEMENTS) {
+        const el = probe(html, ground);
+        const { value } = cascadeWinner(el, ["outline", "outline-color"], focused)!;
+        // The shorthand without its style and width is its colour, however it is written.
+        const ink = value.replace(STYLE, "").replace(LENGTH, "").trim() || "currentcolor";
+        const ratio = contrast(readColour(ink, el, focused), groundOf(el.parentElement!));
+        expect(ratio, name).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+
+  it("sits under an authored focus style", () => {
+    const el = probe(
+      '<a data-probe href="/x" class="focus-visible:outline-4 focus-visible:outline-gold">x</a>',
     );
+    expect(outlineWidth(el)!.value).toContain("4px");
+    expect(colourOf(el, "outline-color", focused)).toEqual(themeColour("gold"));
   });
 });
