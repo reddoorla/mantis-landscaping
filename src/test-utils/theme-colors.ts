@@ -1245,7 +1245,9 @@ function winner(
     if (!r.container.every((c) => containerHolds(c, el, state))) continue;
     for (const d of decls) {
       const layer = d.important ? UNLAYERED - r.layer : r.layer;
-      consider(d.value, [d.important ? 1 : 0, 0, layer, r.specificity, r.order], r.selector);
+      // Within one rule, the later declaration wins.
+      const key = [d.important ? 1 : 0, 0, layer, r.specificity, r.order, r.decls.indexOf(d)];
+      consider(d.value, key, r.selector);
     }
   }
   // A pseudo-element has no style attribute of its own.
@@ -1253,7 +1255,7 @@ function winner(
   const inline = style?.getPropertyValue(prop);
   if (style && inline) {
     const important = style.getPropertyPriority(prop) === "important";
-    consider(inline, [important ? 1 : 0, 1, 0, 0, 0], "the style attribute");
+    consider(inline, [important ? 1 : 0, 1, 0, 0, 0, 0], "the style attribute");
   }
   return best;
 }
@@ -1283,11 +1285,14 @@ function varOf(
   if (name.startsWith("--tw-")) {
     sheet();
     const own = winner(el, name, state, box ? { box } : {})?.value;
+    if (box && own !== undefined && /^(inherit|revert|revert-layer)$/.test(own.trim()))
+      throw new Error(`theme-colors does not read ${name} "${own}" on ::${box}`);
     return own !== undefined && own !== "inherit" ? own : initials.get(name);
   }
-  // A pseudo-element inherits from its element, so its own value comes first.
-  const own = box && winner(el, name, state, { box })?.value;
-  if (own !== undefined && own !== "inherit") return own;
+  // A variable the pseudo-element sets itself is not modelled: it shadows its element's for some
+  // uses and not for others (a value inherited whole keeps what it resolved to there).
+  if (box && winner(el, name, state, { box }))
+    throw new Error(`theme-colors does not read ${name}, which ::${box} sets on itself`);
   for (let n: Element | null = el; n; n = n.parentElement) {
     const v = winner(n, name, state)?.value;
     if (v !== undefined && v !== "inherit") return v;
@@ -1623,6 +1628,11 @@ const LENGTH = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?([a-z]+|%)?$/i;
 
 /** A length word: a number with a unit, or a math function. */
 const isLength = (w: string) => LENGTH.test(w) || /^(calc|min|max|clamp)\(/i.test(w);
+/** A length word in units CSS takes as a translate or a scale. An unknown one (`0deg`) makes a
+ *  browser drop the whole declaration, so another rule decides. */
+const plainLength = (w: string) =>
+  isLength(w) &&
+  [...w.matchAll(/\d([a-z%]+)/gi)].every(([, unit]) => /^(px|rem|em|%)$/i.test(unit));
 /** A zero length, or a math function whose every number is zero. */
 const isZeroLength = (w: string) =>
   isLength(w) && [...w.matchAll(/\d*\.?\d+/g)].every(([n]) => Number(n) === 0);
@@ -1999,7 +2009,7 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
     // `inherit` is the element's own value, and a variable set nowhere leaves no word: neither says
     // what an axis gets, so neither is read as leaving it alone.
     const written = topWords(winnerOf(n, [prop], state, box)!.value).length;
-    if (words.length > 2 || words.length < written || !words.every(isLength)) return why;
+    if (words.length > 2 || words.length < written || !words.every(plainLength)) return why;
     const [x, y = prop === "scale" ? x : "0"] = words;
     const still = (v: string) =>
       prop === "scale" ? /^(1(\.0+)?|100(\.0+)?%)$/.test(v) : isZeroLength(v);

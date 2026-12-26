@@ -34,7 +34,7 @@ describe("TextBlock slice", () => {
             button_label: "Join Newsletter",
             button_link: { link_type: "Web", url: "/contact-us#newsletter" },
           },
-          { button_label: "", button_link: { link_type: "Any" } },
+          { button_label: "", button_link: { link_type: "Web", url: "/projects" } },
         ]),
       },
     });
@@ -43,10 +43,7 @@ describe("TextBlock slice", () => {
     const href = (name: RegExp) => view.getByRole("link", { name }).getAttribute("href");
     expect(href(/^Contact Us\b/)).toBe("/contact-us");
     expect(href(/^Join Newsletter\b/)).toBe("/contact-us#newsletter");
-    for (const link of view.getAllByRole("link")) {
-      expect(link.textContent, "the empty button draws no link").toMatch(/\w/);
-      expect(link.getAttribute("href")).toBeTruthy();
-    }
+    expect(container.querySelector('[href="/projects"]'), "a button with no label").toBeNull();
   });
 
   it("treats a background photo as decoration behind the copy", () => {

@@ -655,18 +655,32 @@ describe("theme-colors", () => {
       [`${underline} after:-bottom-2 after:[scale:1_1_2]`, /scale "/],
       [`${bullet} before:left-4 before:translate-x-8 before:-translate-y-1/2`, /translate "/],
       // A custom property set on the pseudo itself, and a value taken from the parent (review of #140).
-      [
-        `${underline} after:-bottom-2 after:[--lift:-2rem] after:translate-y-(--lift)`,
-        /translate "/,
-      ],
-      [
-        `${underline} after:-bottom-2 after:[--m:0_-2rem] after:[translate:var(--m)]`,
-        /translate "/,
-      ],
+      [`${underline} after:-bottom-2 after:[--lift:-2rem] after:translate-y-(--lift)`, /--lift/],
+      [`${underline} after:-bottom-2 after:[--m:0_-2rem] after:[translate:var(--m)]`, /--m/],
       [`${underline} after:-bottom-2 -translate-y-8 after:[translate:inherit]`, /translate "/],
-      [`${underline} after:-bottom-2 after:[--grow:40] after:scale-y-(--grow)`, /scale "/],
+      [`${underline} after:-bottom-2 after:[--grow:40] after:scale-y-(--grow)`, /--grow/],
       [`${underline} after:-bottom-2 after:translate-y-(--nowhere)`, /translate "/],
       [`${underline} after:[--b:2rem] after:bottom-[calc(-0.5rem+var(--b,0px))]`, /::after/],
+      // The same variable reset, or used inside a value the pseudo inherits.
+      [
+        `${underline} after:-bottom-2 [--m:0_-2rem] after:[--m:unset] after:[translate:var(--m)]`,
+        /--m/,
+      ],
+      [`${underline} after:-bottom-2 [--g:2rem] after:[--g:revert-layer] after:mb-(--g)`, /--g/],
+      [
+        `${underline} after:-bottom-2 [--y:-2rem] [--m:0_var(--y)] after:[--y:0px] after:[translate:var(--m)]`,
+        /--y/,
+      ],
+      [
+        `${underline} [--gap:-2rem] [--b:var(--gap)] after:[--gap:0.5rem] after:bottom-[calc(var(--b)*-1)]`,
+        /::after/,
+      ],
+      [
+        `${underline} after:-bottom-2 -translate-y-8 after:[--tw-translate-y:inherit] after:translate-x-0`,
+        /--tw-translate-y/,
+      ],
+      // A unit no translate takes: the browser drops the declaration and the -2rem below it wins.
+      [`${underline} after:-bottom-2 after:-translate-y-8 after:[translate:0_0deg]`, /translate "/],
       // In the text's own column, and no side's length proves it clear.
       [`${bullet} before:left-12`, /top inset.* cannot be read/],
     ];

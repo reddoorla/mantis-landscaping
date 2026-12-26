@@ -42,7 +42,9 @@ describe("the keyboard-focus floor", () => {
     const el = probe(html);
     expect(outlineStyle(el)?.value, "outline style").toMatch(STYLE);
     // At least 2px: the UA's own hairline is what the floor replaces.
-    const [, n, unit] = LENGTH.exec(outlineWidth(el)!.value)!;
+    const value = outlineWidth(el)!.value;
+    const [, n, unit] = LENGTH.exec(value) ?? [];
+    expect(n, `a width in px or rem in "${value}"`).toBeDefined();
     const width = Number(n) * (unit === "rem" ? 16 : 1);
     expect(width, "outline width").toBeGreaterThanOrEqual(2);
   });
@@ -50,11 +52,14 @@ describe("the keyboard-focus floor", () => {
   it.each(["bg-white", "bg-light", "bg-dark", "bg-moss", "bg-gold-deep"])(
     "the outline clears 3:1 on %s",
     (ground) => {
-      const el = probe(ELEMENTS[0][1], ground);
-      const w = cascadeWinner(el, ["outline", "outline-color"], focused)!;
-      // The shorthand without its style and width is its colour, however it is written.
-      const colour = readColour(w.value.replace(STYLE, "").replace(LENGTH, "").trim(), el, focused);
-      expect(contrast(colour, groundOf(el.parentElement!))).toBeGreaterThanOrEqual(3);
+      for (const [name, html] of ELEMENTS) {
+        const el = probe(html, ground);
+        const { value } = cascadeWinner(el, ["outline", "outline-color"], focused)!;
+        // The shorthand without its style and width is its colour, however it is written.
+        const ink = value.replace(STYLE, "").replace(LENGTH, "").trim() || "currentcolor";
+        const ratio = contrast(readColour(ink, el, focused), groundOf(el.parentElement!));
+        expect(ratio, name).toBeGreaterThanOrEqual(3);
+      }
     },
   );
 

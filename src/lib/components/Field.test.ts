@@ -85,18 +85,22 @@ describe("Field styling", () => {
     // property marks the focus is the designer's; that one does is the contract.
     const { getByLabelText } = render(Field, { name: "a", label, type });
     const control = getByLabelText(label);
+    const page = groundOf(control.parentElement!);
     const edge = (state: State) => {
       const at = { ...state, forcedColors: false };
       const colour = (prop: string) =>
         readColour(computed(control, prop, at) ?? "currentcolor", control, at);
+      // Nothing a visitor sees: no width, or the page's own colour.
       const line = (width: string | undefined, ink: Rgba) =>
-        // `0 0 #0000` is Tailwind's empty ring.
-        width === undefined || width === "0 0 #0000" || ink.a === 0 ? "none" : { width, ink };
-      // A ring is read by Tailwind's own variables: the preflight has a Firefox-only
-      // box-shadow rule for form controls, which the helper refuses.
+        width === undefined || contrast(ink, page) < 1.1 ? "none" : { width, ink };
+      const shown = (value: string | undefined) => (value === "0 0 #0000" ? undefined : value);
+      const ring = shown(computed(control, "--tw-ring-shadow", at));
+      // A ring and a shadow are read by Tailwind's own variables: the preflight has a
+      // Firefox-only box-shadow rule for form controls, which the helper refuses.
       return {
         border: line(computed(control, "border-width", at), colour("border-color")),
-        ring: line(computed(control, "--tw-ring-shadow", at), colour("--tw-ring-color")),
+        ring: line(/calc\(0px/.test(ring ?? "") ? undefined : ring, colour("--tw-ring-color")),
+        shadow: shown(computed(control, "--tw-shadow", at)),
         outline:
           (computed(control, "outline-style", at) ?? "none") === "none"
             ? "none"
