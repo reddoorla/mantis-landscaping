@@ -121,6 +121,23 @@ describe("surfaceOf", () => {
     expect(surfaceOf(src, "X.svelte")).toEqual(["open", "onclose", "children"]);
   });
 
+  it("reads a const destructure with a named type and defaults", () => {
+    // PrismicPreview.svelte's form, which listed no props at all (#54).
+    const src = `<script lang="ts">
+  type Props = { repositoryName: string; routePrefix?: string; routePrefixName?: string };
+  const {
+    repositoryName,
+    routePrefix = "preview",
+    routePrefixName = routePrefix,
+  }: Props = $props();
+</script>`;
+    expect(surfaceOf(src, "X.svelte")).toEqual([
+      "repositoryName",
+      "routePrefix",
+      "routePrefixName",
+    ]);
+  });
+
   it("reads exports from a plain module", () => {
     const src = `export const trapFocus = () => {};\nexport function helper() {}\n`;
     expect(surfaceOf(src, "x.ts")).toEqual(["trapFocus", "helper"]);

@@ -135,3 +135,12 @@ scroll-margin-top: 70px }`). The reference lands them under its nav:
   `privacy` step reads the home page for a link to the site's own `/privacy`
   (reddoor-maintenance `docs/runbooks/site-launch.md` step 7). Intended, not a
   floor or a mask: any footer geometry it moves is this line's.
+
+## 2026-12-26 — the `/dev/match` twin is retired (#27)
+
+- [deviation] `src/routes/dev/match/[uid]` is gone. It rendered the seed's
+  assemblies, whose photos are file names and not URLs, so every page of it
+  answered 500 since P2b (2026-10-05 above). The site is published in Prismic
+  now, so what ships is not in those assemblies any more: the harness's
+  candidate for `home` stays `/`, and a page added to `harness.json` names its
+  real route too. The probe scripts that defaulted to the twin point at `/`.

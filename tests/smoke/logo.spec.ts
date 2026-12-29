@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { hydrated, HYDRATION_TEST_TIMEOUT_MS } from "./hydration";
+import { stubTurnstile } from "./turnstile";
 
 test.describe.configure({ timeout: HYDRATION_TEST_TIMEOUT_MS });
 
@@ -9,6 +10,7 @@ for (const width of [1440, 390]) {
     { tag: "@smoke" },
     async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      await stubTurnstile(page);
       await page.goto("/contact-us");
       await hydrated(page);
       const boxes = await page.locator('img[src="/logo.png"]').evaluateAll((imgs) =>
@@ -35,6 +37,7 @@ test("the nav logo is 260px wide, the footer logo 280px, per the Blux capture", 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await stubTurnstile(page);
   await page.goto("/contact-us");
   const widths = await page
     .locator('img[src="/logo.png"]')

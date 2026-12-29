@@ -513,4 +513,44 @@ describe("Slider autoplay", () => {
     await advance(1000);
     expect(activeDot(container)?.getAttribute("aria-label")).toBe("Go to slide 2");
   });
+
+  it("does not rotate while nobody can see it, and carries on once shown", async () => {
+    // What the browser reports for a carousel under display:none, or scrolled
+    // off: not intersecting (#31). The real observer is stood in for, because
+    // jsdom has none.
+    let report: (isIntersecting: boolean) => void = () => {};
+    const watched: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = (isIntersecting) =>
+            callback([{ isIntersecting } as IntersectionObserverEntry], this as never);
+        }
+        observe(el: Element) {
+          watched.push(el);
+        }
+        disconnect = disconnect;
+      },
+    );
+    try {
+      vi.useFakeTimers();
+      const { container, getByRole, unmount } = renderSlider({ autoplay: 1000 });
+      expect(watched).toEqual([getByRole("region")]);
+
+      report(false);
+      await advance(3000);
+      expect(activeDot(container)?.getAttribute("aria-label")).toBe("Go to slide 1");
+
+      report(true);
+      await advance(1000);
+      expect(activeDot(container)?.getAttribute("aria-label")).toBe("Go to slide 2");
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

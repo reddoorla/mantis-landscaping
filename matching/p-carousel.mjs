@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-const URL = process.argv[2] ?? "http://localhost:4992/dev/match/home";
+const URL = process.argv[2] ?? "http://localhost:4992/";
 const b = await chromium.launch();
 try {
   for (const w of [964, 963, 664, 663]) {

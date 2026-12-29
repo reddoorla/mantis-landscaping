@@ -1,8 +1,8 @@
 import { dev } from "$app/env";
 import { error } from "@sveltejs/kit";
 
-// Development scaffolding — axe/Lighthouse fixtures, the animation harness and
-// the matching twin — must not be reachable on a deployed site (#717). A LAYOUT
+// Development scaffolding — axe/Lighthouse fixtures and the animation harness —
+// must not be reachable on a deployed site (#717). A LAYOUT
 // guard is the right altitude: this `load` runs for every current and future
 // child of /dev, which a per-route guard does not cover.
 //

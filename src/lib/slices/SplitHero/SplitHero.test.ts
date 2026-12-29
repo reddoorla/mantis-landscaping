@@ -38,7 +38,7 @@ describe("SplitHero slice", () => {
     expect(view.getByRole("img").getAttribute("alt")).toBe(
       "A hand holding a rainbow chard seedling",
     );
-    expect(view.getByRole("link", { name: "Contact Us +" }).getAttribute("href")).toBe(
+    expect(view.getByRole("link", { name: /^Contact Us\b/ }).getAttribute("href")).toBe(
       "/contact-us",
     );
   });

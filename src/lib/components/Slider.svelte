@@ -19,8 +19,8 @@
     /** Wrap past the ends. When false, arrows disable at the bounds and
      *  autoplay parks on the last position. */
     loop?: boolean;
-    /** Auto-advance every N ms. Off by default. Pauses on hover and hidden
-     *  tab; focus entering the carousel stops rotation until the user hits
+    /** Auto-advance every N ms. Off by default. Pauses on hover, off
+     *  screen and in a hidden tab; focus entering the carousel stops rotation until the user hits
      *  play again (APG); never runs under prefers-reduced-motion. */
     autoplay?: number;
     /** When arrows are hidden, dots render regardless of showDots so the
@@ -74,6 +74,8 @@
   let currentSlide = $state(0);
   let hovered = $state(false);
   let pageHidden = $state(false);
+  let onScreen = $state(true);
+  let rootEl = $state<HTMLElement>();
   let reducedMotion = $state(false);
   let userPaused = $state(false);
   let dotEls = $state<HTMLButtonElement[]>([]);
@@ -95,6 +97,18 @@
     const onVisibility = () => (pageHidden = document.visibilityState === "hidden");
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
+  });
+
+  // A carousel nobody can see does not rotate: scrolled away, or display:none
+  // because the grid shows at this width (IconRow), which never intersects.
+  // Without the observer it stays "on screen".
+  onMount(() => {
+    if (!rootEl || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+    });
+    observer.observe(rootEl);
+    return () => observer.disconnect();
   });
 
   const responsiveCardsPerView = $derived(
@@ -123,7 +137,9 @@
   // can actually happen. Under reduced motion it never starts, so the control
   // would be a dead button.
   const autoplayEligible = $derived(autoplay > 0 && maxSlide > 0 && !reducedMotion);
-  const autoRotating = $derived(autoplayEligible && !userPaused && !hovered && !pageHidden);
+  const autoRotating = $derived(
+    autoplayEligible && !userPaused && !hovered && !pageHidden && onScreen,
+  );
 
   // Re-key the interval on swipe navigation so a gesture restarts the full
   // delay instead of racing the in-flight tick. (Click/keyboard nav focuses
@@ -270,6 +286,7 @@
 {/snippet}
 
 <div
+  bind:this={rootEl}
   class="relative w-full {fill ? 'flex h-full flex-col' : ''} {passedClasses}"
   role="region"
   aria-roledescription="carousel"

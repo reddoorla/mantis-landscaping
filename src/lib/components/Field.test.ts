@@ -4,9 +4,13 @@ import Field from "./Field.svelte";
 import {
   cascadeWinner,
   colourOf,
+  computed,
   contrast,
   everyColour,
   groundOf,
+  readColour,
+  type Rgba,
+  type State,
 } from "../../test-utils/theme-colors";
 
 afterEach(() => cleanup());
@@ -76,16 +80,46 @@ describe("Field styling", () => {
     { type: "textarea", label: "B" },
   ] as const;
 
-  it("gives the input and the textarea the SAME classes", () => {
-    // Parity, not a value: a fix that lands on one control and not the other
-    // (the textarea losing its focus ring, say) is caught here whatever the
-    // class list happens to be.
-    const input = render(Field, { name: "a", label: "A" });
-    const inputClass = input.getByLabelText("A").getAttribute("class");
-    input.unmount();
-
-    const area = render(Field, { name: "b", label: "B", type: "textarea" });
-    expect(area.getByLabelText("B").getAttribute("class")).toBe(inputClass);
+  it.each(controls)("changes its edge when it takes focus ($type)", ({ type, label }) => {
+    // A textarea that lost its focus skin while the input kept one, say. Which
+    // property marks the focus is the designer's; that one does is the contract.
+    const { getByLabelText } = render(Field, { name: "a", label, type });
+    const control = getByLabelText(label);
+    const page = groundOf(control.parentElement!);
+    const edge = (state: State) => {
+      const at = { ...state, forcedColors: false };
+      const colour = (prop: string) =>
+        readColour(computed(control, prop, at) ?? "currentcolor", control, at);
+      // Nothing a visitor sees: no size (`0px`, `0 0 #0000`), or the page's own colour.
+      const line = (size: string | undefined, ink: Rgba) => {
+        const lengths = (size ?? "").replace(/var\((?:[^()]|\([^()]*\))*\)|#\w+/g, "");
+        return !/[1-9]/.test(lengths) || contrast(ink, page) < 1.1 ? "none" : { size, ink };
+      };
+      // A ring and a shadow are read by Tailwind's own variables: the preflight has a
+      // Firefox-only box-shadow rule for form controls, which the helper refuses.
+      const ring = computed(control, "--tw-ring-shadow", at);
+      const shadow = computed(control, "--tw-shadow", at);
+      const shadowInk = /var\(--tw-shadow-color,\s*((?:[^()]|\([^()]*\))+)\)/.exec(
+        shadow ?? "",
+      )?.[1];
+      return {
+        border: line(computed(control, "border-width", at), colour("border-color")),
+        ring: line(ring, colour("--tw-ring-color")),
+        shadow: line(
+          shadow,
+          readColour(
+            computed(control, "--tw-shadow-color", at) ?? shadowInk ?? "transparent",
+            control,
+            at,
+          ),
+        ),
+        outline:
+          (computed(control, "outline-style", at) ?? "none") === "none"
+            ? "none"
+            : line(computed(control, "outline-width", at), colour("outline-color")),
+      };
+    };
+    expect(edge({ focus: true, focusVisible: true })).not.toEqual(edge({}));
   });
 
   it.each(controls)(
@@ -168,7 +202,7 @@ describe("Field autofocus", () => {
 
   it("applies to the textarea as well as the input", () => {
     // The two controls are a standing source of one-sided fixes in this
-    // component (see "gives the input and the textarea the SAME classes").
+    // component (see "Field styling").
     const { getByLabelText } = render(Field, {
       name: "msg",
       label: "Message",

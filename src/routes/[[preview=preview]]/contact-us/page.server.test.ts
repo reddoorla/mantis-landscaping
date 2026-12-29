@@ -40,7 +40,8 @@ const contactDoc = {
   },
 };
 
-const event = { fetch, cookies: {} } as never;
+const event = { params: {}, fetch, cookies: {} } as never;
+const previewed = { params: { preview: "preview" }, fetch, cookies: {} } as never;
 
 type Build = (form: FormData, event: unknown) => Promise<Record<string, unknown>>;
 const builder = (formType: string) => state.ingest[formType]?.buildPayload as Build;
@@ -81,6 +82,12 @@ describe("/contact-us server", () => {
     expect(typeof data.formTs).toBe("number");
     expect(log).toHaveBeenCalledWith(expect.stringContaining("contact-us"), boom);
     log.mockRestore();
+  });
+
+  it("fails a preview that Prismic refuses, instead of showing it without its copy", async () => {
+    const boom = new Error("Invalid ref of preview");
+    state.getByUID.mockRejectedValue(boom);
+    await expect(route.load(previewed)).rejects.toBe(boom);
   });
 
   it("a missing document is not logged as an outage", async () => {

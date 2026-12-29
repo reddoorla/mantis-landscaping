@@ -70,11 +70,9 @@ export const smokeRoutes: SmokeRoute[] = [
         { path: "/projects", name: "projects", hydrationMarker: "footer" },
         { path: "/contact-us", name: "contact us", hydrationMarker: "footer" },
         { path: "/privacy", name: "privacy", hydrationMarker: "footer" },
-        {
-          path: "/projects/water-wise-gardens",
-          name: "water wise gardens",
-          hydrationMarker: "footer",
-        },
+        // The one project named here: src/lib/redirects.ts sends visitors to it.
+        // The others are followed from /projects (./projects.ts), because an
+        // editor may unpublish or rename them (#23).
         { path: "/projects/edible-gardens", name: "edible gardens", hydrationMarker: "footer" },
         {
           path: "/no-such-page",

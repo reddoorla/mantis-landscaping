@@ -630,6 +630,70 @@ describe("theme-colors", () => {
     expect(() => groundOf(shadow, { state: { hover: true } })).toThrow(/inset/);
   });
 
+  it("reads a translate or a scale on the axis it acts on (#67)", () => {
+    const skin = "relative border-white px-10 py-4 text-white hover:bg-white hover:text-dark";
+    const underline = `${skin} after:absolute after:left-0 after:h-0.5 after:w-full after:origin-left after:bg-current`;
+    const bullet = `${skin} before:absolute before:top-1/2 before:size-2 before:rounded-full before:bg-current`;
+    const states = [{}, { hover: true }];
+    const probe = (cls: string) =>
+      el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
+    // Known-good: Tailwind's grow-in underline below the label, and a bullet centred in the padding.
+    for (const cls of [
+      `${underline} after:-bottom-2 after:scale-x-0 after:transition-transform hover:after:scale-x-100`,
+      `${bullet} before:left-4 before:-translate-y-1/2`,
+    ]) {
+      expect(groundOf(probe(cls), { state: {} }), cls).toEqual(themeColour("dark"));
+      expect(groundOf(probe(cls), { state: { hover: true } }), cls).toEqual(themeColour("white"));
+    }
+    // Known-bad: the same boxes moved or grown on the axis that proves them, turned, or in 3D.
+    const bad: [string, RegExp][] = [
+      [`${underline} after:-bottom-2 after:scale-y-[40]`, /scale "/],
+      [`${underline} after:-bottom-2 after:scale-[40]`, /scale "/],
+      [`${underline} after:-bottom-2 after:-translate-y-8`, /translate "/],
+      [`${underline} after:-bottom-2 after:rotate-90`, /rotate "/],
+      [`${underline} after:-bottom-2 after:[transform:translateY(-2rem)]`, /transform "/],
+      [`${underline} after:-bottom-2 after:[scale:1_1_2]`, /scale "/],
+      [`${bullet} before:left-4 before:translate-x-8 before:-translate-y-1/2`, /translate "/],
+      // A custom property set on the pseudo itself, and a value taken from the parent (review of #140).
+      [`${underline} after:-bottom-2 after:[--lift:-2rem] after:translate-y-(--lift)`, /--lift/],
+      [`${underline} after:-bottom-2 after:[--m:0_-2rem] after:[translate:var(--m)]`, /--m/],
+      [`${underline} after:-bottom-2 -translate-y-8 after:[translate:inherit]`, /translate "/],
+      [`${underline} after:-bottom-2 after:[--grow:40] after:scale-y-(--grow)`, /--grow/],
+      [`${underline} after:-bottom-2 after:translate-y-(--nowhere)`, /translate "/],
+      [`${underline} after:[--b:2rem] after:bottom-[calc(-0.5rem+var(--b,0px))]`, /::after/],
+      // The same variable reset, or used inside a value the pseudo inherits.
+      [
+        `${underline} after:-bottom-2 [--m:0_-2rem] after:[--m:unset] after:[translate:var(--m)]`,
+        /--m/,
+      ],
+      [`${underline} after:-bottom-2 [--g:2rem] after:[--g:revert-layer] after:mb-(--g)`, /--g/],
+      [
+        `${underline} after:-bottom-2 [--y:-2rem] [--m:0_var(--y)] after:[--y:0px] after:[translate:var(--m)]`,
+        /--y/,
+      ],
+      [
+        `${underline} [--gap:-2rem] [--b:var(--gap)] after:[--gap:0.5rem] after:bottom-[calc(var(--b)*-1)]`,
+        /::after/,
+      ],
+      [
+        `${underline} after:-bottom-2 -translate-y-8 after:[--tw-translate-y:inherit] after:translate-x-0`,
+        /--tw-translate-y/,
+      ],
+      // A unit no translate takes: the browser drops the declaration and the -2rem below it wins.
+      [`${underline} after:-bottom-2 after:-translate-y-8 after:[translate:0_0deg]`, /translate "/],
+      [`${underline} after:-bottom-2 after:-translate-y-8 after:[translate:5_0]`, /translate "/],
+      [
+        `${underline} after:-bottom-2 after:-translate-y-8 after:[translate:0_calc(0)]`,
+        /translate "/,
+      ],
+      [`${underline} after:-bottom-2 after:scale-y-[40] after:[scale:1px_1]`, /scale "/],
+      // In the text's own column, and no side's length proves it clear.
+      [`${bullet} before:left-12`, /top inset.* cannot be read/],
+    ];
+    for (const [cls, why] of bad)
+      for (const state of states) expect(() => groundOf(probe(cls), { state }), cls).toThrow(why);
+  });
+
   it("refuses a positioned pseudo that is not plain, naming the property that defeats the proof (review round 9)", () => {
     // Known-bad. The review's six mutants on the CtaBanner's inverse skin, hovered over the white
     // label. Each paints white where the label is, and each names the property that makes its box
@@ -665,23 +729,6 @@ describe("theme-colors", () => {
       const p = el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
       expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(why);
       expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(`class="${cls}"`);
-    }
-    // Known-bad, named refusals (review round 9, major 2). A grow-in underline below the label and a
-    // centred bullet in the padding both paint clear of the text, and both are refused by name
-    // rather than measured: the transform that moves each is read, and the throw says so.
-    const named: [string, RegExp][] = [
-      [
-        "relative border-white text-white hover:bg-white hover:text-dark after:absolute after:-bottom-2 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform hover:after:scale-x-100",
-        /scale "/,
-      ],
-      [
-        "relative border-white text-white hover:bg-white hover:text-dark before:absolute before:left-4 before:top-1/2 before:-translate-y-1/2 before:size-2 before:rounded-full before:bg-current",
-        /translate "/,
-      ],
-    ];
-    for (const [cls, why] of named) {
-      const p = el(`<div class="bg-dark"><a data-probe class="${cls}">x</a></div>`);
-      expect(() => groundOf(p, { state: { hover: true } }), cls).toThrow(why);
     }
     // Known-bad, nits (review round 9). An inherited outline offset is read from the parent: a
     // ring whose parent sets -20rem reaches the label.
@@ -872,6 +919,19 @@ describe("theme-colors", () => {
       ]),
     ).toHaveLength(4);
     expect((await audit(["not-a-class", "<div", "{x}"])).rules).toBe(0);
+  });
+
+  it("reads the site's own white and black, not the CSS keywords", () => {
+    // A keyword read first would hide a changed --color-white.
+    const root = document.documentElement;
+    for (const name of ["white", "black"]) {
+      root.style.setProperty(`--color-${name}`, "#808080");
+      try {
+        expect(themeColour(name), name).toEqual({ r: 128, g: 128, b: 128, a: 1 });
+      } finally {
+        root.style.removeProperty(`--color-${name}`);
+      }
+    }
   });
 
   it("throws on a colour it cannot read rather than skipping it", () => {

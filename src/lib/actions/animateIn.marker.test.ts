@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { animateIn } from "./animateIn";
-import { hasInlineTransition, recordTransitionWrites } from "../../test-utils/inline-transition";
+
+/** True while any `transition-*` declaration sits in the element's inline style. */
+const hasInlineTransition = (el: HTMLElement) => /(^|;)\s*transition/.test(el.style.cssText);
 
 // `data-reveal` is the declarative twin of animateIn's inline hidden state:
 // app.css hides `[data-reveal]` at first paint so server-rendered markup can be
@@ -173,15 +175,10 @@ describe("animateIn — content can never be stranded invisible", () => {
 describe("animateIn — the inline transition is handed back to the stylesheet", () => {
   it("releases the inline styles when the reveal's transition ends", () => {
     const el = element();
-    const transitions = recordTransitionWrites();
-    try {
-      animateIn(el);
-    } finally {
-      transitions.restore();
-    }
+    animateIn(el);
     FakeIntersectionObserver.instances[0]!.enter();
-    // transition-delay alone would satisfy hasInlineTransition; the shorthand must be written too.
-    expect(transitions.written(el)).toContain("opacity");
+    // transition-delay alone would satisfy hasInlineTransition.
+    expect(el.style.transitionProperty).toContain("opacity");
     expect(hasInlineTransition(el)).toBe(true);
 
     endOpacityTransition(el);
@@ -207,14 +204,9 @@ describe("animateIn — the inline transition is handed back to the stylesheet",
     vi.useFakeTimers();
     try {
       const el = element();
-      const transitions = recordTransitionWrites();
-      try {
-        animateIn(el, { duration: 400, delayMax: 0 });
-      } finally {
-        transitions.restore();
-      }
+      animateIn(el, { duration: 400, delayMax: 0 });
       FakeIntersectionObserver.instances[0]!.enter();
-      expect(transitions.written(el)).toContain("opacity 400ms");
+      expect(el.style.transitionDuration).toBe("400ms");
       expect(hasInlineTransition(el)).toBe(true);
       vi.advanceTimersByTime(400 + 300);
       expect(hasInlineTransition(el)).toBe(false);

@@ -77,9 +77,14 @@ function applyHidden(node: HTMLElement, cfg: ResolvedConfig) {
   node.setAttribute("data-reveal", "");
   node.style.opacity = "0";
   node.style.transform = `translateY(${cfg.translateY})`;
-  node.style.transition =
-    `opacity ${cfg.duration}ms var(--transition-fast-slow), ` +
-    `transform ${cfg.duration}ms var(--transition-fast-slow)`;
+  // Longhands, not the shorthand: a shorthand holding a var() reads back as ""
+  // once `transition-delay` is written after it, in a browser and in jsdom 31,
+  // so nothing could see what the element was left with (#106). The delay is
+  // written too, because the shorthand reset it over a class.
+  node.style.transitionProperty = "opacity, transform";
+  node.style.transitionDuration = `${cfg.duration}ms`;
+  node.style.transitionTimingFunction = "var(--transition-fast-slow)";
+  node.style.transitionDelay = "0ms";
 }
 
 function reveal(node: HTMLElement) {
@@ -135,8 +140,8 @@ export function animateIn(node: HTMLElement, param?: AnimateInParam) {
   function release() {
     cancelRelease();
     // Back to the authored markup: the element keeps whatever its classes say.
-    node.style.removeProperty("transition");
-    node.style.removeProperty("transition-delay");
+    for (const part of ["property", "duration", "timing-function", "delay"])
+      node.style.removeProperty(`transition-${part}`);
     node.style.removeProperty("transform");
     node.style.removeProperty("opacity");
   }

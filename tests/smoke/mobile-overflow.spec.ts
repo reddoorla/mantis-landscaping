@@ -1,4 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
+import { hydrated, HYDRATION_TEST_TIMEOUT_MS } from "./hydration";
+import { listedProjects } from "./projects";
+import { smokeRoutes } from "./routes";
+import { stubTurnstile } from "./turnstile";
 
 // No page may be wider than the screen, and no text a visitor can see
 // may run past the right edge. Ported from composition-hospitality
@@ -19,29 +23,14 @@ import { test, expect, type Page } from "@playwright/test";
 // slider's parked slides) are skipped. A box the visitor can scroll (overflow
 // auto or scroll) hides nothing they can scroll to.
 
-// Every visitor page the rebuild serves, all five Prismic documents published
-// on 2026-11-03, each answering 200 on the dev server. They cover the four
-// page templates:
-// - `/`, the home page (SplitHero, FeatureTrio, Hero, ServiceCards, Steps,
-//   ProjectList, TextBlock): the route `[[preview=preview]]/+page.svelte`;
-// - `/projects`, a Prismic page (PageTitle, ProjectList): `[uid]/+page.svelte`;
-// - `/contact-us`, its own route (`contact-us/+page.svelte`): the form, and the
-//   page the census found scrolling sideways on the Blux site. This spec cannot
-//   see its Turnstile widget: the widget renders only when
-//   PUBLIC_TURNSTILE_SITE_KEY is set, which it is not here, and it draws into a
-//   closed shadow root. A normal-size widget is 300px in a 272px column at 320
-//   (reddoorla/mantis-landscaping#71), so re-check this page when the key goes on;
-// - `/projects/water-wise-gardens` and `/projects/edible-gardens`, both projects
-//   (SplitHero, IconRow, Steps, CaseStudies, TextBlock):
-//   `projects/[uid]/+page.svelte`.
-// Add each new page or project here once it publishes.
-const ROUTES = [
-  "/",
-  "/projects",
-  "/contact-us",
-  "/projects/water-wise-gardens",
-  "/projects/edible-gardens",
-];
+// The pages are the smoke manifest's (./routes.ts), its 404s included: the error
+// page is a page a visitor sees. The projects /projects links to are followed
+// from there (./projects.ts), so a new one is measured without being named.
+//
+// /contact-us draws its Turnstile widgets here (playwright.config.ts sets a site
+// key, ./turnstile.ts stands in for Cloudflare's script). A widget sits in a
+// closed shadow root, which measure() cannot read, and body's overflow-x hides
+// it from the page's own scroll width, so it has a test of its own below.
 // The fleet's six widths, plus each width where a layout on these pages changes
 // columns:
 // - 601, where the footer turns to two columns (`min-[601px]:grid-cols-2`);
@@ -57,43 +46,20 @@ const ROUTES = [
 // (ServiceCards in one row, the desktop nav) are already in.
 const WIDTHS = [320, 390, 601, 640, 649, 768, 820, 949, 1024, 1280];
 
-async function gotoLoaded(page: Page, path: string) {
+async function gotoLoaded(page: Page, path: string, expectStatus = 200) {
   // Reduced motion, so scroll reveals do not hold below-the-fold text at
   // opacity 0 at load (the visibility check would skip it, and a cut there
   // would pass). The shared base config already sets
   // `contextOptions.reducedMotion`; this call is a redundant safeguard.
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await stubTurnstile(page);
   const res = await page.goto(path, { waitUntil: "load" });
   // An unpublished page would otherwise measure the error page and pass.
-  expect(res?.ok(), `${path} answered ${res?.status()}`).toBe(true);
-  // Measure the hydrated page, which is what a visitor sees. On the dev server,
-  // which the shared base config serves unless REDDOOR_GATE_SERVER or
-  // package.json `reddoor.gateServer` is "preview" (this repo sets neither), `load` comes before hydration, so a layout chosen at hydration
-  // went unmeasured. SvelteKit sets `history.scrollRestoration` to "manual" in
-  // `_start_router()`, which runs only once `_hydrate()` has returned (kit
-  // 3.1.0, client.js `start`). On a fresh load nothing sets it earlier:
-  // `restore_reload_scroll` sets it before hydration only on a reload with a
-  // saved scroll position. Two frames then let the effects that hydration
-  // scheduled render.
-  // A page with `csr = false`, or whose client never starts, never gets there:
-  // fail with that, not with the bare test timeout. (A throw inside a child's
-  // onMount does not stop `_start_router()`, so this signal still arrives.)
-  // The wait is 30s inside a 60s test limit, because a cold dev server can
-  // take that long to hydrate.
-  await page
-    .waitForFunction(() => history.scrollRestoration === "manual", undefined, {
-      timeout: 30_000,
-    })
-    .catch((e: Error) => {
-      throw new Error(
-        `${path} never hydrated: history.scrollRestoration is not "manual" (${e.message})`,
-      );
-    });
+  expect(res?.status(), `HTTP status for ${path}`).toBe(expectStatus);
+  // Measure the hydrated page, which is what a visitor sees (./hydration.ts).
+  await hydrated(page);
   // Fonts after hydration, so a face that hydrated text needs is loaded too.
   await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
 }
 
 function measure(page: Page) {
@@ -252,19 +218,83 @@ function measure(page: Page) {
   });
 }
 
-test.describe.configure({ timeout: 60_000 });
+async function expectNoOverflow(page: Page, path: string, expectStatus?: number) {
+  await gotoLoaded(page, path, expectStatus);
+  const { scrollWidth, clientWidth, cut } = await measure(page);
+  expect(scrollWidth, `${path} is wider than ${clientWidth}px`).toBeLessThanOrEqual(clientWidth);
+  expect(cut, `${path}: text cut off at the ${clientWidth}px edge`).toEqual([]);
+}
+
+test.describe.configure({ timeout: HYDRATION_TEST_TIMEOUT_MS });
 
 for (const width of WIDTHS) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
-    for (const path of ROUTES) {
+    for (const { path, expectStatus } of smokeRoutes) {
       test(`${path} has no horizontal overflow`, { tag: "@smoke" }, async ({ page }) => {
-        await gotoLoaded(page, path);
-        const { scrollWidth, clientWidth, cut } = await measure(page);
-        expect(scrollWidth, `page is wider than ${clientWidth}px`).toBeLessThanOrEqual(clientWidth);
-        expect(cut, `text cut off at the ${clientWidth}px edge`).toEqual([]);
+        await expectNoOverflow(page, path, expectStatus);
       });
     }
+
+    test(
+      "no project linked from /projects has horizontal overflow",
+      { tag: "@smoke" },
+      async ({ page }) => {
+        const named = new Set(smokeRoutes.map((route) => route.path));
+        for (const path of await listedProjects(page))
+          if (!named.has(path)) await expectNoOverflow(page, path);
+      },
+    );
+
+    test(
+      "each Turnstile widget on /contact-us fits its column",
+      { tag: "@smoke" },
+      async ({ page }) => {
+        await gotoLoaded(page, "/contact-us");
+        const mounts = page.locator(".cf-turnstile");
+        // The signup's widget waits for its form to be used, and the room kept
+        // for it is the room it takes: the button below must not jump. A few px
+        // are allowed, because the widget sits on a text line and its height
+        // follows the form's type size.
+        const height = () => mounts.last().evaluate((el) => el.getBoundingClientRect().height);
+        const reserved = await height();
+        await page.locator("#newsletter input[name=email]").focus();
+        await expect(mounts).toHaveCount(2);
+        for (const mount of await mounts.all()) {
+          await expect(mount.locator("> *"), "the widget is drawn").toHaveCount(1);
+          const { content, column } = await mount.evaluate((el) => ({
+            // Reaches past the mount's box when what is drawn in it does, a
+            // closed shadow root's content included.
+            content: el.scrollWidth,
+            column: el.clientWidth,
+          }));
+          expect(content, "the widget is wider than its column").toBeLessThanOrEqual(column);
+        }
+        expect(
+          Math.abs((await height()) - reserved),
+          "drawing the widget moved the page",
+        ).toBeLessThan(5);
+      },
+    );
   });
 }
+
+// The size is picked when the widget is drawn, so a phone turned upright after
+// that has to be drawn again.
+test(
+  "a Turnstile widget drawn on a wide screen still fits once the screen is narrow",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await gotoLoaded(page, "/contact-us");
+    const mount = page.locator(".cf-turnstile").first();
+    await expect(mount.locator("> *")).toHaveCount(1);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect
+      .poll(() =>
+        mount.evaluate((el) => el.childElementCount === 1 && el.scrollWidth <= el.clientWidth),
+      )
+      .toBe(true);
+  },
+);

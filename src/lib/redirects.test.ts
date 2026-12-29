@@ -82,6 +82,14 @@ describe("permanent redirects for the Blux paths folded into one page", () => {
     expect(Object.fromEntries(declared.map((r) => [r.from, r.to]))).toEqual(PERMANENT_REDIRECTS);
   });
 
+  // Only the /preview redirect depends on who asks (below).
+  it("leaves these for a browser to store", async () => {
+    for (const path of Object.keys(PERMANENT_REDIRECTS)) {
+      const { response } = await run(path);
+      expect(response.headers.get("cache-control"), path).toBeNull();
+    }
+  });
+
   it("still sets the security headers on a redirect", async () => {
     const { response } = await run("/ediblegardens");
     expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
@@ -95,6 +103,9 @@ describe("the bare /preview, which would serve the home page a second time", () 
     ["/preview?utm_source=x", "/?utm_source=x"],
     ["/preview/?utm_source=x", "/?utm_source=x"],
     ["/preview?token=abc", "/?token=abc"],
+    // SvelteKit routes on the decoded path, so these reach the home page too.
+    ["/%70review", "/"],
+    ["/previe%77/?utm_source=x", "/?utm_source=x"],
   ])("%s answers 301 to %s outside a preview session", async (path, to) => {
     const { response, resolved } = await run(path);
     expect(response.status).toBe(301);
@@ -132,11 +143,16 @@ describe("the bare /preview, which would serve the home page a second time", () 
     expect(response.status).toBe(301);
   });
 
-  it.each(["/preview/projects", "/preview-gardens", "/previews", "/api/preview?token=abc"])(
-    "%s is left alone",
-    async (path) => {
-      const { resolved } = await run(path);
-      expect(resolved).toBe(true);
-    },
-  );
+  it.each([
+    "/preview/projects",
+    "/preview-gardens",
+    "/previews",
+    "/api/preview?token=abc",
+    // Not the same path once decoded, and one that cannot be decoded at all.
+    "/%2570review",
+    "/%E0%A4%A",
+  ])("%s is left alone", async (path) => {
+    const { resolved } = await run(path);
+    expect(resolved).toBe(true);
+  });
 });

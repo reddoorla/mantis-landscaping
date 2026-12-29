@@ -55,7 +55,9 @@ describe("Steps slice", () => {
   it("shows the photo when there is one and the icon otherwise", () => {
     const { container } = render(Steps, { props: { slice: slice(howItWorks) } });
     expect(container.querySelector("img")?.getAttribute("alt")).toBe("Compost held in two hands");
-    expect(container.querySelectorAll("svg")).toHaveLength(1);
+    const [photo, icon] = [...container.querySelectorAll("li")];
+    expect(photo.querySelectorAll("svg"), "the photo step").toHaveLength(0);
+    expect(icon.querySelectorAll('svg[aria-hidden="true"]'), "the icon step").toHaveLength(1);
   });
 
   it("keeps the bright Blux gold only under dark type", () => {

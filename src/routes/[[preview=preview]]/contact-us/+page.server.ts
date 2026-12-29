@@ -10,13 +10,16 @@ import type { Actions, PageServerLoad } from "./$types";
 
 export const prerender = false;
 
-export const load: PageServerLoad = async ({ fetch, cookies }) => {
+export const load: PageServerLoad = async ({ params, fetch, cookies }) => {
   const fallback = { formTs: Date.now(), title: "Contact Us", page: null, context: {} };
   if (isPlaceholderRepo) return fallback;
   try {
     const loaded = await loadPage(createClient({ fetch, cookies }), CONTACT_UID);
     return { ...loaded, formTs: Date.now() };
   } catch (err) {
+    // A preview exists to show an editor their page, so a stale or broken preview
+    // session fails there, as it does on every other page.
+    if (params.preview) throw err;
     if (!(isHttpError(err) && err.status === 404)) {
       console.error("contact-us: Prismic page load failed; serving the form without it", err);
     }

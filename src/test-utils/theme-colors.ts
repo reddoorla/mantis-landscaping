@@ -104,7 +104,8 @@ import { compile } from "tailwindcss";
  * a positioned element; no outer box-shadow layer; no outline that paints; no
  * filter or backdrop-filter that paints (a neutral chain such as `blur-none`
  * does not); every margin zero; `aspect-ratio` auto; no logical or min size;
- * `translate`, `scale`, `rotate` and `transform` all none; `zoom` 1 or normal,
+ * `rotate` and `transform` none, `translate` 0 and `scale` 1 on the axis that
+ * proves it, neither in 3D; `zoom` 1 or normal,
  * `offset-path` none and `border-image-outset` 0; and not overconstrained (a
  * size with both insets on its axis set, which CSS drops).
  * The sitting-short proof is an offset and a size in px, measured from the
@@ -113,9 +114,9 @@ import { compile } from "tailwindcss";
  * box with text or with a far inset, `position: fixed`, or a host that is not
  * positioned is read and refused if it paints. Every refusal names the property
  * that defeats the proof. An inset fill, a half-width fill and a 101% sliding
- * fill are all refused. Two decorations that paint clear of the label are
- * refused by name rather than measured (review round 9, #67): a grow-in underline
- * below it (`scale-x`) and a centred bullet (`-translate-y-1/2`). An
+ * fill are all refused. A grow-in underline below the label (`scale-x`) and a
+ * bullet centred in the padding (`-translate-y-1/2`) are proved clear on the
+ * axis their transform leaves alone (#67). An
  * `after:bottom-0` underline on a link with no bottom padding is a correct
  * refusal: its box overlaps the descender zone. The glyph
  * of a pseudo (its colour, weight, size) is not a fill and is not measured.
@@ -1244,7 +1245,9 @@ function winner(
     if (!r.container.every((c) => containerHolds(c, el, state))) continue;
     for (const d of decls) {
       const layer = d.important ? UNLAYERED - r.layer : r.layer;
-      consider(d.value, [d.important ? 1 : 0, 0, layer, r.specificity, r.order], r.selector);
+      // Within one rule, the later declaration wins.
+      const key = [d.important ? 1 : 0, 0, layer, r.specificity, r.order, r.decls.indexOf(d)];
+      consider(d.value, key, r.selector);
     }
   }
   // A pseudo-element has no style attribute of its own.
@@ -1252,7 +1255,7 @@ function winner(
   const inline = style?.getPropertyValue(prop);
   if (style && inline) {
     const important = style.getPropertyPriority(prop) === "important";
-    consider(inline, [important ? 1 : 0, 1, 0, 0, 0], "the style attribute");
+    consider(inline, [important ? 1 : 0, 1, 0, 0, 0, 0], "the style attribute");
   }
   return best;
 }
@@ -1282,8 +1285,14 @@ function varOf(
   if (name.startsWith("--tw-")) {
     sheet();
     const own = winner(el, name, state, box ? { box } : {})?.value;
+    if (box && own !== undefined && /^(inherit|revert|revert-layer)$/.test(own.trim()))
+      throw new Error(`theme-colors does not read ${name} "${own}" on ::${box}`);
     return own !== undefined && own !== "inherit" ? own : initials.get(name);
   }
+  // A variable the pseudo-element sets itself is not modelled: it shadows its element's for some
+  // uses and not for others (a value inherited whole keeps what it resolved to there).
+  if (box && winner(el, name, state, { box }))
+    throw new Error(`theme-colors does not read ${name}, which ::${box} sets on itself`);
   for (let n: Element | null = el; n; n = n.parentElement) {
     const v = winner(n, name, state)?.value;
     if (v !== undefined && v !== "inherit") return v;
@@ -1425,8 +1434,10 @@ function parseColour(raw: string, el: Element | null, state: State): Rgba {
 /** A theme token (`gold-deep`), a Tailwind palette name, or any CSS colour
  *  this file reads. */
 export function themeColour(tokenOrColour: string): Rgba {
+  // The token first: the site sets its own --color-white and --color-black.
   const v =
-    /^[a-z][\w-]*$/i.test(tokenOrColour) && !NAMED[tokenOrColour]
+    /^[a-z][\w-]*$/i.test(tokenOrColour) &&
+    (!NAMED[tokenOrColour] || sourceVars.has(`--color-${tokenOrColour}`))
       ? `var(--color-${tokenOrColour})`
       : tokenOrColour;
   return parseColour(v, document.documentElement, {});
@@ -1617,6 +1628,12 @@ const LENGTH = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?([a-z]+|%)?$/i;
 
 /** A length word: a number with a unit, or a math function. */
 const isLength = (w: string) => LENGTH.test(w) || /^(calc|min|max|clamp)\(/i.test(w);
+/** A word CSS takes there. Any other (`0deg`, a bare `5`) makes a browser drop the whole
+ *  declaration, so another rule decides. Tailwind's `translate-y-0` is a calc() with a length in it. */
+const TAKES = {
+  translate: /^([-+]?0|[-+]?(\d+\.?\d*|\.\d+)(px|rem|em|%)|calc\(.*\d(px|rem|em|%).*\))$/i,
+  scale: /^[-+]?(\d+\.?\d*|\.\d+)%?$/,
+};
 /** A zero length, or a math function whose every number is zero. */
 const isZeroLength = (w: string) =>
   isLength(w) && [...w.matchAll(/\d*\.?\d+/g)].every(([n]) => Number(n) === 0);
@@ -1898,9 +1915,10 @@ const zeroOrUnset = (v: string) => isZeroLength(v) || UNSET.test(v);
 /** Why a `::before` or `::after` of `n` cannot be proved clear of the text, naming the property
  *  that defeats the proof; undefined when it is proved clear. The proof is trusted only for a
  *  plain pseudo: one with no ink past its box (an outer shadow, a painting outline, a filter or
- *  backdrop filter), no margin, no logical or min size, no `aspect-ratio`, no transform on any of
- *  `transform`, `translate`, `scale` or `rotate`, and no size with both insets on its axis set,
- *  whose far inset CSS drops. A plain pseudo is then proved clear on one axis: an offset from its
+ *  backdrop filter), no margin, no logical or min size, no `aspect-ratio`, no `transform` or
+ *  `rotate`, no 3D `translate` or `scale`, and no size with both insets on its axis set, whose far
+ *  inset CSS drops. A plain pseudo is then proved clear on one axis that no `translate` or `scale`
+ *  changes: an offset from its
  *  containing block's padding edge and a size in px (its own border and padding counted on both
  *  sides, box-sizing not read, which only over-counts) that stop short of where the content
  *  starts. Anything else is read as lying under the text. An underline below the element and a
@@ -1977,9 +1995,28 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
     if (w && !NO_SIZE.test(w.value)) return `${prop} "${w.value}" sizes the box`;
   }
   // Each transform property is read on its own: `transform: none` does not stand for `translate`.
-  for (const prop of ["transform", "translate", "scale", "rotate"]) {
+  for (const prop of ["transform", "rotate"]) {
     const w = val([prop]);
     if (w && !UNSET.test(w.value)) return `${prop} "${w.value}" moves or scales the box`;
+  }
+  // `translate` and `scale` act on each axis alone, so an axis one leaves alone (a translate of 0,
+  // a scale of 1) keeps its proof below. A third value is depth, which is not read.
+  const moved: { block?: string; inline?: string } = {};
+  for (const prop of ["translate", "scale"] as const) {
+    const w = val([prop]);
+    if (!w || UNSET.test(w.value)) continue;
+    const why = `${prop} "${w.value}" moves or scales the box`;
+    const words = topWords(w.value);
+    // `inherit` is the element's own value, and a variable set nowhere leaves no word: neither says
+    // what an axis gets, so neither is read as leaving it alone.
+    const written = topWords(winnerOf(n, [prop], state, box)!.value).length;
+    if (words.length > 2 || words.length < written || !words.every((v) => TAKES[prop].test(v)))
+      return why;
+    const [x, y = prop === "scale" ? x : "0"] = words;
+    const still = (v: string) =>
+      prop === "scale" ? /^(1(\.0+)?|100(\.0+)?%)$/.test(v) : isZeroLength(v);
+    if (!still(x)) moved.inline = why;
+    if (!still(y)) moved.block = why;
   }
   // Three more that move or paint past the box: `zoom` scales every length in it, `offset-path`
   // moves it along a path, and `border-image-outset` lets a border image reach past the border box.
@@ -2040,15 +2077,23 @@ function whyUnderText(n: Element, box: "before" | "after", state: State): string
       off !== undefined && len !== undefined && off + len + ownPx(axis) <= paddingPx(n, near, state)
     );
   };
-  const block: [Side, Side] = ["top", "bottom"];
-  const inline: [Side, Side] = ["left", "right"];
-  if (
-    clear("top", "height", block) ||
-    clear("bottom", "height", block) ||
-    clear("left", "width", inline) ||
-    clear("right", "width", inline)
-  )
-    return undefined;
+  // One side is enough. A side with a length this file cannot size proves nothing by itself, so its
+  // error is thrown only when no other side proves the box clear.
+  let unread: unknown;
+  for (const [axis, size, sides] of [
+    ["block", "height", ["top", "bottom"]],
+    ["inline", "width", ["left", "right"]],
+  ] as ["block" | "inline", "width" | "height", [Side, Side]][]) {
+    if (moved[axis]) continue;
+    for (const near of sides)
+      try {
+        if (clear(near, size, sides)) return undefined;
+      } catch (e) {
+        unread ??= e;
+      }
+  }
+  if (moved.block ?? moved.inline) return moved.block ?? moved.inline;
+  if (unread) throw unread;
   return "it is not proved to stop short of the padding on any side";
 }
 

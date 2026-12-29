@@ -70,6 +70,14 @@ describe("canonicalUrl", () => {
     expect(canonicalUrl(new URL("https://acme.com/preview"))).toBe("https://acme.com/");
   });
 
+  it("reads the path SvelteKit routes on, and writes one a URL may hold", () => {
+    const canonical = (path: string) => canonicalUrl(new URL(path, "https://acme.com"));
+    expect(canonical("/%70review/work")).toBe("https://acme.com/work");
+    expect(canonical("/contact%2Dus")).toBe("https://acme.com/contact-us");
+    expect(canonical("/caf%C3%A9%20menu")).toBe("https://acme.com/caf%C3%A9%20menu");
+    expect(canonical("/50%25-off")).toBe("https://acme.com/50%25-off");
+  });
+
   it("leaves a normal path untouched", () => {
     expect(canonicalUrl(new URL("https://acme.com/team/jane"))).toBe("https://acme.com/team/jane");
   });
@@ -190,6 +198,8 @@ describe("noindex routes", () => {
     expect(isNoindexPath("/preview")).toBe(false);
     expect(isNoindexPath("/preview-gardens")).toBe(false);
     expect(isNoindexPath("/previews")).toBe(false);
+    // Served as /preview/work, so it is the same copy (#135).
+    expect(isNoindexPath("/%70review/work")).toBe(true);
   });
 
   it("leaves every real content route indexable", () => {
