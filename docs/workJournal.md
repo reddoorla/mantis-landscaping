@@ -1287,7 +1287,7 @@ The confirmation email's wording is read from Prismic while a visitor's form is 
 
 `reply-copy.test.ts` pins both reads passing the signal on. It fails on the old file, and dropping either argument fails one test.
 
-With this version a stored enquiry sends Google Analytics one `generate_lead` event, with the form's type and no visitor details.
+With this version a stored enquiry or newsletter sign-up sends Google Analytics one `generate_lead` event, with the form's type and no visitor details. Submissions filed as spam count too.
 
 `tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934).
 
