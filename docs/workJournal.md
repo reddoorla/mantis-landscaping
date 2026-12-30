@@ -1280,3 +1280,21 @@ The separate file wins 52 ms of LCP and loses 316 ms of first paint. The home pa
 `/dev/match` is retired (#27): it had answered 500 since the photos moved to Prismic. The match-harness recipe in reddoorla/reddoor-maintenance still names it, so a recipe upgrade could bring its `.prettierignore` lines back. #53 and #54 are a test and a one-word fix to the capability index.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+`reply-copy.test.ts` pins both reads passing the signal on. It fails on the old file, and dropping either argument fails one test.
+
+With this version a stored enquiry sends Google Analytics one `generate_lead` event, with the form's type and no visitor details.
+
+`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934).
+
+`vitest` goes to 5 and `@prismicio/svelte` to 3 in the same change (reddoorla/reddoor-maintenance#1949), which supersedes Renovate's #56 and #57. Neither needed a code change. `sync-configs` calls `playwright.config.ts` drifted; its Turnstile test key is deliberate (#138), and reddoorla/reddoor-maintenance#2530 teaches the tool so.
+
+The prerendered pages are the same HTML before and after.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
