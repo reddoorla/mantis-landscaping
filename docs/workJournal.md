@@ -1298,3 +1298,7 @@ The prerendered pages are the same HTML before and after.
 `main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — The privacy page says Google Analytics counts sent forms
+
+The site sends Google Analytics one `generate_lead` event for each stored form from 0.127.0. The privacy page now says so where it describes Google Analytics: "It also counts when a contact form is sent, but not what you write in it." It shows only while the site has a form. The effective date moves to today. The operator approved the sentence for every site that sends the event (reddoorla/reddoor-workspace `decisions/2026-12-29-2145-julia-privacy-lead-event.md`). The newsletter sign-up sends the event too, and the sentence does not name it; that wording is with the issue-cleanup lead.
