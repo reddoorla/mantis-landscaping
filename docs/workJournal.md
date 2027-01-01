@@ -1310,3 +1310,23 @@ A newsletter sign-up sends the same `generate_lead` event as a contact form, so 
 ## 2027-01-01: the privacy page is dated January 4
 
 The operator merges on Monday, January 4, 2027, so the effective date moves from January 1 to that day. The policy promises a new effective date with each change, and the date has to be the day it goes live. If the promotion to `main` slips past January 4, the date moves again first.
+
+## 2027-01-01: a send that gets no answer keeps what was typed (`fix/keep-message-on-dropped-send`, into `staging`)
+
+When the connection drops while the form is sending, SvelteKit hands the form an
+`error` result, and applying one swaps the whole page for "500 Internal Error".
+The visitor lost the message and was told nothing useful. Reproduced in a
+browser on this site's production build by cutting the POST: the form was gone
+and nothing had been sent. The page now stays as it is, with everything typed
+still in it, and says "We couldn't send that. Check your connection and try
+again." Pressing send again with the connection back delivered the message once,
+whole.
+
+Focus moves to the error, which is the form's first row. Before, a refused send
+moved nothing, so on a phone the reason was off screen above the button. Both
+forms on the page have it, contact and newsletter, each with its own error. An
+old error is taken away while a new send is running, so the same words are
+announced again.
+
+The fix came from reddoorla/reddoor-starter (#284). The unit test drives the
+form's own submit callback; putting the old line back turns it red.

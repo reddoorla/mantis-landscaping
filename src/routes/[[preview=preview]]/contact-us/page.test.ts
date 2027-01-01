@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/svelte";
+import { render, cleanup, act } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { contrast, shownText } from "../../../test-utils/theme-colors";
 
@@ -11,6 +11,7 @@ const appState = vi.hoisted(() => ({
 vi.mock("$app/state", () => appState);
 // The submit callback each form hands to `use:enhance`, so a case can start a
 // submission without running one.
+type Settle = (opts: { result: { type: string }; update: () => Promise<void> }) => Promise<void>;
 const enhanced = vi.hoisted(() => new Map<HTMLFormElement, () => unknown>());
 vi.mock("$app/forms", () => ({
   enhance: (form: HTMLFormElement, submit: () => unknown) => {
@@ -60,6 +61,47 @@ describe("the contact page's submit button", () => {
         4.5,
       );
     }
+  });
+});
+
+describe("a send that never reached the site", () => {
+  // Kit reports a dropped connection, or a proxy's own 502 page, as `error`.
+  // Applying one replaces the page, and what was typed, with the error page.
+  it.each([
+    ["contact", 'form[aria-label="Send us a message"]', "message"],
+    ["subscribe", 'form[aria-labelledby="newsletter-heading"]', "email"],
+  ])("keeps the %s form and what was typed, and moves to the reason", async (name, css, field) => {
+    const { container, queryAllByRole } = render(
+      ContactPage,
+      props({ form: name, error: "It broke." }),
+    );
+    const form = container.querySelector(css) as HTMLFormElement;
+    const input = form.querySelector<HTMLInputElement>(`[name="${field}"]`)!;
+    input.value = "ada@example.com";
+    input.dispatchEvent(new Event("input"));
+    const update = vi.fn(async () => {});
+    for (let i = 0; i < 2; i++) {
+      input.focus();
+      let settle!: Settle;
+      await act(() => {
+        settle = enhanced.get(form)!() as Settle;
+      });
+      expect(queryAllByRole("alert"), "an old failure is gone during a retry").toEqual([]);
+      await act(() => settle({ result: { type: "error" }, update }));
+      const [alert, ...others] = queryAllByRole("alert");
+      expect(others).toEqual([]);
+      expect(form.contains(alert)).toBe(true);
+      expect(alert.textContent).toMatch(/couldn't send/i);
+      await vi.waitFor(() => expect(document.activeElement).toBe(alert));
+    }
+    expect(update).not.toHaveBeenCalled();
+    expect(input.value).toBe("ada@example.com");
+
+    // A refusal after it is applied, and shows its own words.
+    const settle = enhanced.get(form)!() as Settle;
+    await act(() => settle({ result: { type: "failure" }, update }));
+    expect(update).toHaveBeenCalledOnce();
+    expect(queryAllByRole("alert").map((a) => a.textContent?.trim())).toEqual(["It broke."]);
   });
 });
 
