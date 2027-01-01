@@ -1280,3 +1280,33 @@ The separate file wins 52 ms of LCP and loses 316 ms of first paint. The home pa
 `/dev/match` is retired (#27): it had answered 500 since the photos moved to Prismic. The match-harness recipe in reddoorla/reddoor-maintenance still names it, so a recipe upgrade could bring its `.prettierignore` lines back. #53 and #54 are a test and a one-word fix to the capability index.
 
 Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+`reply-copy.test.ts` pins both reads passing the signal on. It fails on the old file, and dropping either argument fails one test.
+
+With this version a stored enquiry or newsletter sign-up sends Google Analytics one `generate_lead` event, with the form's type and no visitor details. Submissions filed as spam count too.
+
+`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934).
+
+`vitest` goes to 5 and `@prismicio/svelte` to 3 in the same change (reddoorla/reddoor-maintenance#1949), which supersedes Renovate's #56 and #57. Neither needed a code change. `sync-configs` calls `playwright.config.ts` drifted; its Turnstile test key is deliberate (#138), and reddoorla/reddoor-maintenance#2530 teaches the tool so.
+
+The prerendered pages are the same HTML before and after.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30 — The privacy page says Google Analytics counts sent forms
+
+The site sends Google Analytics one `generate_lead` event for each stored form from 0.127.0. The privacy page now says so where it describes Google Analytics: "It also counts when a contact form is sent, but not what you write in it." It shows only while the site has a form. The effective date moves to today. The operator approved the sentence for every site that sends the event (reddoorla/reddoor-workspace `decisions/2026-12-29-2145-julia-privacy-lead-event.md`). The newsletter sign-up sends the event too, and the sentence does not name it; that wording is with the issue-cleanup lead.
+
+## 2027-01-01: the privacy sentence names the newsletter sign-up too
+
+A newsletter sign-up sends the same `generate_lead` event as a contact form, so the operator had the sentence name both. The effective date moves to January 1, 2027, the day of the merge.
+
+## 2027-01-01: the privacy page is dated January 4
+
+The operator merges on Monday, January 4, 2027, so the effective date moves from January 1 to that day. The policy promises a new effective date with each change, and the date has to be the day it goes live. If the promotion to `main` slips past January 4, the date moves again first.
