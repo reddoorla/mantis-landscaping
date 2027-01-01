@@ -95,7 +95,7 @@ describe("the privacy page", () => {
   it("says Google Analytics counts sent forms, only on a site with a form", () => {
     const both = page({ ga4: true, forms: true });
     expect(text(both.getByTestId("service-ga4"))).toContain(
-      "use the site. It also counts when a contact form is sent, but not what you write in it. Google sets cookies",
+      "use the site. It also counts when a contact form or a newsletter sign-up is sent, but not what you write in it. Google sets cookies",
     );
     cleanup();
     const noForm = page({ ga4: true });
