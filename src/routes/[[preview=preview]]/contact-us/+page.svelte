@@ -26,6 +26,27 @@
   const contactResult = $derived(form?.form === "contact" ? form : null);
   const signupResult = $derived(form?.form === "subscribe" ? form : null);
 
+  const SEND_ERROR = "We couldn't send that. Check your connection and try again.";
+  /** Set when a send ends in an error instead of the action's own answer (a
+   *  dropped connection, a proxy's error page, a crash). Applying that result
+   *  would swap the page, and the typed text with it, for the error page. */
+  let contactSendError = $state("");
+  let signupSendError = $state("");
+  // Gone while a send is in flight, so the same words are announced again.
+  const contactError = $derived(submitting ? "" : contactSendError || contactResult?.error);
+  const signupError = $derived(subscribing ? "" : signupSendError || signupResult?.error);
+
+  /** Focused on a failed send: each is its form's first row and the button the
+   *  last, so on a phone it is off screen from where the visitor pressed. */
+  let contactErrorEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (contactError) contactErrorEl?.focus();
+  });
+  let signupErrorEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (signupError) signupErrorEl?.focus();
+  });
+
   let contactLatched = $state(false);
   let signupLatched = $state(false);
   $effect(() => {
@@ -87,16 +108,23 @@
           class="space-y-4"
           use:enhance={() => {
             submitting = true;
-            return async ({ update }) => {
-              await update();
+            contactSendError = "";
+            return async ({ result, update }) => {
+              if (result.type === "error") contactSendError = SEND_ERROR;
+              else await update();
               submitting = false;
             };
           }}
         >
           <!-- Single top-level error; for multi-field validation summaries see $lib/components/Form.svelte. -->
-          {#if contactResult?.error}
-            <p role="alert" class="border-2 border-red-600 bg-red-50 rounded p-4 text-red-900">
-              {contactResult.error}
+          {#if contactError}
+            <p
+              bind:this={contactErrorEl}
+              role="alert"
+              tabindex="-1"
+              class="scroll-mt-20 border-2 border-red-600 bg-red-50 rounded p-4 text-red-900"
+            >
+              {contactError}
             </p>
           {/if}
 
@@ -188,15 +216,22 @@
           onfocusin={() => (signupEngaged = true)}
           use:enhance={() => {
             subscribing = true;
-            return async ({ update }) => {
-              await update();
+            signupSendError = "";
+            return async ({ result, update }) => {
+              if (result.type === "error") signupSendError = SEND_ERROR;
+              else await update();
               subscribing = false;
             };
           }}
         >
-          {#if signupResult?.error}
-            <p role="alert" class="border-2 border-red-600 bg-red-50 rounded p-4 text-red-900">
-              {signupResult.error}
+          {#if signupError}
+            <p
+              bind:this={signupErrorEl}
+              role="alert"
+              tabindex="-1"
+              class="scroll-mt-20 border-2 border-red-600 bg-red-50 rounded p-4 text-red-900"
+            >
+              {signupError}
             </p>
           {/if}
 
