@@ -1302,3 +1302,7 @@ Lands on `staging`. Production gets it at the operator's next staging → main p
 ## 2026-12-30 — The privacy page says Google Analytics counts sent forms
 
 The site sends Google Analytics one `generate_lead` event for each stored form from 0.127.0. The privacy page now says so where it describes Google Analytics: "It also counts when a contact form is sent, but not what you write in it." It shows only while the site has a form. The effective date moves to today. The operator approved the sentence for every site that sends the event (reddoorla/reddoor-workspace `decisions/2026-12-29-2145-julia-privacy-lead-event.md`). The newsletter sign-up sends the event too, and the sentence does not name it; that wording is with the issue-cleanup lead.
+
+## 2027-01-01: the privacy sentence names the newsletter sign-up too
+
+A newsletter sign-up sends the same `generate_lead` event as a contact form, so the operator had the sentence name both. The effective date moves to January 1, 2027, the day of the merge.
