@@ -1306,3 +1306,7 @@ The site sends Google Analytics one `generate_lead` event for each stored form f
 ## 2027-01-01: the privacy sentence names the newsletter sign-up too
 
 A newsletter sign-up sends the same `generate_lead` event as a contact form, so the operator had the sentence name both. The effective date moves to January 1, 2027, the day of the merge.
+
+## 2027-01-01: the privacy page is dated January 4
+
+The operator merges on Monday, January 4, 2027, so the effective date moves from January 1 to that day. The policy promises a new effective date with each change, and the date has to be the day it goes live. If the promotion to `main` slips past January 4, the date moves again first.
